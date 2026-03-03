@@ -2,19 +2,46 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "preserve",
     "incremental": true,
-    "plugins": [{ "name": "next" }],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@vibeverse/shared-types": ["../../packages/shared-types/src/index.ts"],
-      "@vibeverse/ui": ["../../packages/ui/src/index.ts"],
-      "@vibeverse/ai-prompts": ["../../packages/ai-prompts/src/index.ts"]
-    }
+      "@/*": [
+        "./src/*"
+      ],
+      "@vibeverse/shared-types": [
+        "../../packages/shared-types/src/index.ts"
+      ],
+      "@vibeverse/ui": [
+        "../../packages/ui/src/index.ts"
+      ],
+      "@vibeverse/ai-prompts": [
+        "../../packages/ai-prompts/src/index.ts"
+      ]
+    },
+    "allowJs": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }
