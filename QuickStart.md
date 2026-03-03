@@ -203,18 +203,17 @@ NEXT_PUBLIC_API_URL="http://localhost:4000"
 Run Prisma migrations to create all tables in PostgreSQL.
 
 ```bash
-# Navigate to the web app (where the Prisma schema lives)
-cd apps/web
-
-# Generate the Prisma client
-npx prisma generate
+# From the repo root — these scripts inject the root .env automatically via dotenv-cli
+npm run db:generate --workspace=apps/web
 
 # Run migrations (creates all 14 tables)
-npx prisma migrate dev --name init
-
-# Go back to root
-cd ../..
+npm run db:migrate --workspace=apps/web -- --name init
 ```
+
+> **Why `npm run` instead of `npx prisma`?**
+> Prisma CLI is a standalone process that only reads `.env` from its current directory.
+> The `db:*` scripts in `apps/web/package.json` use `dotenv-cli` to inject the root `.env`
+> before Prisma starts, so `DATABASE_URL` is always visible to it — no per-app `.env` needed.
 
 **What this creates:**
 
@@ -238,8 +237,7 @@ cd ../..
 **Optional — open Prisma Studio** (visual DB browser):
 
 ```bash
-cd apps/web
-npx prisma studio
+npm run db:studio --workspace=apps/web
 # Opens at http://localhost:5555
 ```
 
@@ -294,13 +292,19 @@ npm run build
 # Type check everything (from root)
 npm run type-check
 
-# Database commands (always run from apps/web)
-cd apps/web
-npx prisma migrate dev      # create and run a new migration
-npx prisma db push          # push schema without migration history (fast dev)
-npx prisma generate         # regenerate Prisma client after schema changes
-npx prisma studio           # visual database browser at localhost:5555
-npx prisma migrate reset    # DANGER: wipes and recreates all tables
+    # Database commands (always use npm run scripts — they inject the root .env)
+    npm run db:migrate --workspace=apps/web    # create and run a new migration
+    npm run db:push --workspace=apps/web       # push schema without migration history (fast dev)
+    npm run db:generate --workspace=apps/web   # regenerate Prisma client after schema changes
+    npm run db:studio --workspace=apps/web     # visual database browser at localhost:5555
+
+    # Or cd into apps/web and omit the --workspace flag:
+    cd apps/web
+    npm run db:migrate      # create and run a new migration
+    npm run db:push         # push schema without migration history
+    npm run db:generate     # regenerate Prisma client
+    npm run db:studio       # visual database browser at localhost:5555
+    npm run db:migrate -- --name reset   # DANGER: supply --name as extra arg
 ```
 
 ---
@@ -609,8 +613,12 @@ Authorization: Bearer <nextauth-jwt>
 
 **`Prisma Client not generated`**
 ```bash
-cd apps/web && npx prisma generate
+npm run db:generate --workspace=apps/web
 ```
+
+**`DATABASE_URL not found` when running Prisma**
+- Always use `npm run db:*` scripts, never `npx prisma ...` directly from `apps/web/`
+- The `db:*` scripts use `dotenv-cli` to inject the root `.env` before Prisma starts
 
 **`NEXTAUTH_SECRET is missing`**
 Generate one and add it to the root `.env`:
@@ -673,6 +681,7 @@ Run `npm install` from the repo root — workspace symlinks must be established 
 - [x] User routes (`/api/users/me`, onboarding, public profile)
 - [x] Real API calls wired to dashboard, mood session, and rooms pages
 - [x] Single root `.env` — no per-app env files needed
+- [x] Prisma CLI `DATABASE_URL` fix via `dotenv-cli` (`npm run db:*` scripts)
 
 ### Up next (Phase 2 — integrations)
 - [ ] **Spotify embed** — search tracks by mood via Spotify Web API, render iframes in the session player
@@ -702,7 +711,7 @@ cp .env.example .env
 # OPENAI_API_KEY, LIVEKIT_*, NEXT_PUBLIC_API_URL
 
 # 3. Set up the database
-cd apps/web && npx prisma migrate dev --name init && cd ../..
+npm run db:migrate --workspace=apps/web -- --name init
 
 # 4. Run everything
 npm run dev
@@ -711,10 +720,10 @@ npm run dev
 # Health: curl http://localhost:4000/health
 
 # 5. (Optional) Visual DB browser
-cd apps/web && npx prisma studio
+npm run db:studio --workspace=apps/web
 # Opens at http://localhost:5555
 ```
 
 ---
 
-*QuickStart version 0.2.0 — matches VibeVerse build commits `4250278`, `6e41b4c`, `224aee7`*
+*QuickStart version 0.3.0 — matches VibeVerse build commits `4250278`, `6e41b4c`, `224aee7`, `48afc41` + Prisma dotenv-cli fix*

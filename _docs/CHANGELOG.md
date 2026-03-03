@@ -106,5 +106,35 @@ Format: `[Version] - Date - Description`
 
 ---
 
+## [0.2.1] — 2026-03-04
+
+### Prisma CLI Environment Fix
+
+**Problem solved:** `prisma migrate dev` / `prisma generate` / `prisma db push` would fail with
+`Error: Environment variable not found: DATABASE_URL` because the Prisma CLI is a standalone
+process that only reads `.env` from its own working directory (`apps/web/`), bypassing the
+root `.env` loading done in `next.config.js`.
+
+**Fix — `dotenv-cli` wrapper for all Prisma scripts**
+- Added `dotenv-cli@^7.4.2` as a dev dependency in `apps/web/package.json`
+- All four `db:*` scripts now prefix with `dotenv -e ../../.env --`:
+  - `db:generate` → `dotenv -e ../../.env -- prisma generate`
+  - `db:migrate`  → `dotenv -e ../../.env -- prisma migrate dev`
+  - `db:push`     → `dotenv -e ../../.env -- prisma db push`
+  - `db:studio`   → `dotenv -e ../../.env -- prisma studio`
+- Root `.env` is now correctly injected for all Prisma CLI operations
+- No per-app `.env` file is needed anywhere in the monorepo
+
+**Documentation updates**
+- `QuickStart.md` v0.3.0:
+  - Section 5 rewritten to use `npm run db:*` scripts with `--workspace=apps/web`
+  - Section 7 updated with workspace-aware and `cd`-based `db:*` commands
+  - Quick Reference Card updated — no more `cd apps/web && npx prisma ...`
+  - Common Issues: replaced `npx prisma generate` with `npm run db:generate`, added new
+    `DATABASE_URL not found` entry explaining the fix
+  - Next Steps checklist updated
+
+---
+
 *Next: Spotify/YouTube embed integration, Redis Socket.io adapter, Analytics page API wiring, Creator Mode*
 
