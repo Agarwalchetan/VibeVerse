@@ -12,6 +12,7 @@ import { sessionRouter } from "./routes/sessions";
 import { moderationRouter } from "./routes/moderation";
 import { analyticsRouter } from "./routes/analytics";
 import { livekitRouter } from "./routes/livekit";
+import { userRouter } from "./routes/users";
 import { registerSocketHandlers } from "./socket/handlers";
 import { errorHandler } from "./middleware/error-handler";
 
@@ -69,6 +70,7 @@ app.use("/api/sessions", sessionRouter);
 app.use("/api/moderation", moderationRouter);
 app.use("/api/analytics", analyticsRouter);
 app.use("/api/livekit", livekitRouter);
+app.use("/api/users", userRouter);
 
 // ─── SOCKET HANDLERS ─────────────────────────────────────────────────────────
 

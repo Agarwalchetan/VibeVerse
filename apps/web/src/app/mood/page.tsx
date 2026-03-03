@@ -3,8 +3,10 @@
 import { useEffect, useState, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useMoodStore } from "@/store/mood-store";
 import { MOOD_LABELS } from "@vibeverse/ui";
+import { generateSession, completeSession as apiCompleteSession } from "@/lib/api-client";
 import type { MoodType } from "@vibeverse/shared-types";
 
 interface SessionData {
@@ -34,6 +36,7 @@ function MoodSessionContent() {
   const mood = (searchParams.get("mood") ?? "calm") as MoodType;
   const energy = parseInt(searchParams.get("energy") ?? "3");
 
+  const { data: authSession } = useSession();
   const setSessionId = useMoodStore((s) => s.setSessionId);
 
   const [session, setSession] = useState<SessionData | null>(null);
@@ -51,32 +54,60 @@ function MoodSessionContent() {
     async function loadSession() {
       setIsLoading(true);
       try {
-        // For demo: generate a mock session (replace with real API call)
-        const mockSession: SessionData = {
-          id: `session-${Date.now()}`,
-          title: getMockTitle(mood),
-          themeColor: getMockColor(mood),
-          encouragementMessage: getMockEncouragement(mood, energy),
-          aiIntro: getMockIntro(mood, energy),
-          contentJson: {
-            microInteraction: getMockInteraction(mood, energy),
-            quoteCard: getMockQuote(mood),
-          },
-        };
+        const userId = authSession?.user?.id;
 
-        // Simulate API delay
-        await new Promise((r) => setTimeout(r, 1500));
-        setSession(mockSession);
-        setSessionId(mockSession.id);
+        if (userId) {
+          // Real API call: generate session server-side with AI
+          const token = (authSession as any)?.accessToken as string | undefined;
+          const result = await generateSession(
+            {
+              userId,
+              mood,
+              energyLevel: energy,
+              musicPreferences: ["lofi", "ambient"],
+            },
+            token
+          );
+
+          const s = result.session as any;
+          const parsed: SessionData = {
+            id: s.id,
+            title: s.title,
+            themeColor: s.themeColor,
+            encouragementMessage: s.encouragementMessage,
+            aiIntro: s.aiIntro,
+            contentJson: s.contentJson as SessionData["contentJson"],
+          };
+          setSession(parsed);
+          setSessionId(parsed.id);
+          return;
+        }
       } catch {
-        // Handle error
-      } finally {
-        setIsLoading(false);
+        // Fall through to local mock if API fails or user is not signed in
       }
+
+      // ── Local fallback (no auth / API unavailable) ──
+      const mockSession: SessionData = {
+        id: `session-${Date.now()}`,
+        title: getMockTitle(mood),
+        themeColor: getMockColor(mood),
+        encouragementMessage: getMockEncouragement(mood, energy),
+        aiIntro: getMockIntro(mood, energy),
+        contentJson: {
+          microInteraction: getMockInteraction(mood, energy),
+          quoteCard: getMockQuote(mood),
+        },
+      };
+
+      // Small delay so the loading animation feels intentional
+      await new Promise((r) => setTimeout(r, 900));
+      setSession(mockSession);
+      setSessionId(mockSession.id);
+      setIsLoading(false);
     }
 
-    loadSession();
-  }, [mood, energy, setSessionId]);
+    loadSession().finally(() => setIsLoading(false));
+  }, [mood, energy, authSession, setSessionId]);
 
   function startBreathing() {
     setIsBreathing(true);
@@ -94,10 +125,10 @@ function MoodSessionContent() {
 
   async function completeSession() {
     setSessionComplete(true);
-    // Mark complete via API
-    if (session?.id) {
+    if (session?.id && authSession?.user?.id) {
       try {
-        await fetch(`/api/sessions/${session.id}/complete`, { method: "PATCH" });
+        const token = (authSession as any)?.accessToken as string | undefined;
+        await apiCompleteSession(session.id, token);
       } catch {}
     }
     setTimeout(() => router.push("/rooms"), 3000);

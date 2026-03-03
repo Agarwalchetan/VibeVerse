@@ -67,4 +67,44 @@ Format: `[Version] - Date - Description`
 
 ---
 
-*Next: Authentication (NextAuth), real Spotify/YouTube integration, Redis Phase 2*
+## [0.2.0] — 2026-03-04
+
+### Authentication, API Integration & User Layer
+
+**Authentication (NextAuth)**
+- `apps/web/src/app/api/auth/[...nextauth]/route.ts` — NextAuth handler with Google + Discord OAuth
+- `PrismaAdapter` integration — sessions and accounts stored in PostgreSQL
+- JWT strategy with `userId` forwarded into session
+- Auto-creates `Profile` row on first sign-in
+- Custom sign-in page (`/auth/signin`) with Google + Discord buttons and loading states
+- Custom error page (`/auth/error`) with descriptive error messages
+- `next-auth.d.ts` type augmentation — `session.user.id` fully typed
+- `@auth/prisma-adapter` added to web dependencies
+
+**Server Auth Middleware**
+- `apps/server/src/middleware/auth.ts` — `requireAuth` and `optionalAuth` Express middleware
+- Verifies NextAuth JWT using `NEXTAUTH_SECRET` via `jsonwebtoken`
+- Attaches `userId` to `AuthRequest` type
+- `jsonwebtoken` + `@types/jsonwebtoken` added to server dependencies
+
+**User Routes**
+- `apps/server/src/routes/users.ts` — `/api/users` router registered in server
+- `GET /api/users/me` — returns authenticated user + profile + achievements
+- `PATCH /api/users/me` — update display name, username (uniqueness enforced), bio, avatar
+- `POST /api/users/onboarding` — saves onboarding preferences, marks `onboardingComplete`, logs initial mood
+- `GET /api/users/:id` — public profile view (limited fields)
+
+**Frontend API Integration**
+- `apps/web/src/lib/prisma.ts` — Prisma singleton for the web app (used by NextAuth adapter)
+- `apps/web/src/lib/api-client.ts` — typed fetch client for all server endpoints (sessions, rooms, users, analytics)
+- `dashboard/page.tsx` — live rooms fetched from `GET /api/rooms` with skeleton loading + fallback
+- `mood/page.tsx` — session generated via `POST /api/sessions` when user is authenticated; local mock fallback otherwise; `PATCH /api/sessions/:id/complete` on finish
+- `rooms/page.tsx` — rooms fetched from `GET /api/rooms?mood=X` with mood-filter-triggered refetch; fallback data when API unavailable
+
+**Environment**
+- `.env.example` updated with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `NEXT_PUBLIC_API_URL`
+
+---
+
+*Next: Spotify/YouTube embed integration, Redis Socket.io adapter, Analytics page API wiring, Creator Mode*
+
