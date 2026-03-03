@@ -13,8 +13,7 @@
    - [OpenAI](#32-openai)
    - [LiveKit](#33-livekit)
 4. [Environment Variables](#4-environment-variables)
-   - [Web App (.env.local)](#41-web-app--appswebenvlocal)
-   - [Server (.env)](#42-server--appsseverenv)
+   - [Create the root .env](#create-the-root-env)
 5. [Database Setup](#5-database-setup)
 6. [Running the App](#6-running-the-app)
 7. [Individual App Commands](#7-individual-app-commands)
@@ -122,70 +121,54 @@ LiveKit handles all real-time audio in Vibe Rooms (WebRTC, mic control, speaker 
 
 ## 4. Environment Variables
 
-There are **two separate `.env` files** — one for each app.
+There is **one single `.env` file** at the repo root. Both `apps/web` and `apps/server` read from it automatically — no per-app env files needed.
 
-### 4.1 Web App — `apps/web/.env.local`
-
-Create the file:
+### Create the root `.env`
 
 ```bash
-# From the root of the project:
-cp .env.example apps/web/.env.local
+# From the repo root:
+cp .env.example .env
 ```
 
-Then edit `apps/web/.env.local`:
+Then open `.env` and fill in your real values:
 
 ```env
-# ─── DATABASE ────────────────────────────────────────────────
+# ─── DATABASE ────────────────────────────────────────────────────────────────
 DATABASE_URL="postgresql://vibeverse_user:yourpassword@localhost:5432/vibeverse"
 
-# ─── AUTH (NextAuth) ─────────────────────────────────────────
-# Generate a secret: run this in your terminal:
+# ─── AUTH (NextAuth) ─────────────────────────────────────────────────────────
+# Generate a secret:
 #   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 NEXTAUTH_SECRET="paste-your-generated-secret-here"
 NEXTAUTH_URL="http://localhost:3000"
 
-# ─── OPENAI ──────────────────────────────────────────────────
+GOOGLE_CLIENT_ID="your-google-client-id"
+GOOGLE_CLIENT_SECRET="your-google-client-secret"
+
+DISCORD_CLIENT_ID="your-discord-client-id"
+DISCORD_CLIENT_SECRET="your-discord-client-secret"
+
+# ─── OPENAI ──────────────────────────────────────────────────────────────────
 OPENAI_API_KEY="sk-your-openai-key"
 
-# ─── LIVEKIT ─────────────────────────────────────────────────
+# ─── LIVEKIT ─────────────────────────────────────────────────────────────────
 LIVEKIT_API_KEY="your-livekit-api-key"
 LIVEKIT_API_SECRET="your-livekit-api-secret"
 LIVEKIT_URL="wss://your-project.livekit.cloud"
 NEXT_PUBLIC_LIVEKIT_URL="wss://your-project.livekit.cloud"
-```
 
----
-
-### 4.2 Server — `apps/server/.env`
-
-Create the file:
-
-```bash
-cp .env.example apps/server/.env
-```
-
-Then edit `apps/server/.env`:
-
-```env
-# ─── DATABASE ────────────────────────────────────────────────
-DATABASE_URL="postgresql://vibeverse_user:yourpassword@localhost:5432/vibeverse"
-
-# ─── OPENAI ──────────────────────────────────────────────────
-OPENAI_API_KEY="sk-your-openai-key"
-
-# ─── LIVEKIT ─────────────────────────────────────────────────
-LIVEKIT_API_KEY="your-livekit-api-key"
-LIVEKIT_API_SECRET="your-livekit-api-secret"
-LIVEKIT_URL="wss://your-project.livekit.cloud"
-
-# ─── SERVER ──────────────────────────────────────────────────
-PORT=4000
+# ─── SERVER ──────────────────────────────────────────────────────────────────
+PORT="4000"
 CLIENT_URL="http://localhost:3000"
 NODE_ENV="development"
+NEXT_PUBLIC_API_URL="http://localhost:4000"
 ```
 
-> **Important:** Both apps need `DATABASE_URL` and `OPENAI_API_KEY` because Prisma runs from `apps/web` and the AI service runs from `apps/server`.
+> **How it works:**
+> - `apps/server` — `dotenv` is configured to resolve `../../.env` relative to its working directory, which is the repo root.
+> - `apps/web` — `next.config.js` calls `dotenv` with the same root path before Next.js initializes, so all vars are available to both server-side code and `NEXT_PUBLIC_` vars are baked in at build time.
+>
+> You never need to touch `apps/web/.env.local` or `apps/server/.env`.
 
 ---
 

@@ -1,4 +1,12 @@
-import "dotenv/config";
+// Load the single root-level .env file.
+// Works for both `tsx watch src/index.ts` (CWD = apps/server) and
+// `node dist/index.js` (CWD = apps/server).
+// The root .env sits two directories above apps/server.
+import { config as loadEnv } from "dotenv";
+import { resolve } from "path";
+
+loadEnv({ path: resolve(process.cwd(), "../../.env") });
+
 import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
