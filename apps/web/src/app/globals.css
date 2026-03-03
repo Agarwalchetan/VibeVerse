@@ -1,0 +1,199 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS DESIGN TOKENS (Mood-Adaptive) ────────────────────────────────── */
+:root {
+  /* Default: calm vibe */
+  --vibe-primary: #8b5cf6;
+  --vibe-secondary: #ec4899;
+  --vibe-accent: #f472b6;
+  --vibe-bg: #050507;
+  --vibe-text: #f3e8ff;
+  --vibe-glow: rgba(139, 92, 246, 0.4);
+  --vibe-gradient: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+}
+
+/* ─── MOOD THEMES ────────────────────────────────────────────────────────── */
+[data-mood="motivated"] {
+  --vibe-primary: #f59e0b;
+  --vibe-secondary: #ef4444;
+  --vibe-accent: #fcd34d;
+  --vibe-bg: #1a0a00;
+  --vibe-text: #fef3c7;
+  --vibe-glow: rgba(245, 158, 11, 0.4);
+  --vibe-gradient: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+}
+
+[data-mood="happy"] {
+  --vibe-primary: #10b981;
+  --vibe-secondary: #6ee7b7;
+  --vibe-accent: #a7f3d0;
+  --vibe-bg: #001a0d;
+  --vibe-text: #d1fae5;
+  --vibe-glow: rgba(16, 185, 129, 0.4);
+  --vibe-gradient: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+}
+
+[data-mood="excited"] {
+  --vibe-primary: #8b5cf6;
+  --vibe-secondary: #ec4899;
+  --vibe-accent: #f472b6;
+  --vibe-bg: #0d0014;
+  --vibe-text: #f3e8ff;
+  --vibe-glow: rgba(139, 92, 246, 0.5);
+  --vibe-gradient: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+}
+
+[data-mood="calm"] {
+  --vibe-primary: #3b82f6;
+  --vibe-secondary: #60a5fa;
+  --vibe-accent: #93c5fd;
+  --vibe-bg: #00071a;
+  --vibe-text: #dbeafe;
+  --vibe-glow: rgba(59, 130, 246, 0.3);
+  --vibe-gradient: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+}
+
+[data-mood="tired"] {
+  --vibe-primary: #6b7280;
+  --vibe-secondary: #4b5563;
+  --vibe-accent: #9ca3af;
+  --vibe-bg: #0a0a0a;
+  --vibe-text: #e5e7eb;
+  --vibe-glow: rgba(107, 114, 128, 0.2);
+  --vibe-gradient: linear-gradient(135deg, #374151 0%, #6b7280 100%);
+}
+
+[data-mood="lonely"] {
+  --vibe-primary: #6366f1;
+  --vibe-secondary: #4338ca;
+  --vibe-accent: #818cf8;
+  --vibe-bg: #02020f;
+  --vibe-text: #e0e7ff;
+  --vibe-glow: rgba(99, 102, 241, 0.3);
+  --vibe-gradient: linear-gradient(135deg, #1e1b4b 0%, #6366f1 100%);
+}
+
+[data-mood="heartbroken"] {
+  --vibe-primary: #f43f5e;
+  --vibe-secondary: #9f1239;
+  --vibe-accent: #fb7185;
+  --vibe-bg: #0f0005;
+  --vibe-text: #ffe4e6;
+  --vibe-glow: rgba(244, 63, 94, 0.3);
+  --vibe-gradient: linear-gradient(135deg, #9f1239 0%, #f43f5e 100%);
+}
+
+[data-mood="anxious"] {
+  --vibe-primary: #f97316;
+  --vibe-secondary: #c2410c;
+  --vibe-accent: #fdba74;
+  --vibe-bg: #0f0500;
+  --vibe-text: #fff7ed;
+  --vibe-glow: rgba(249, 115, 22, 0.3);
+  --vibe-gradient: linear-gradient(135deg, #92400e 0%, #f97316 100%);
+}
+
+[data-mood="angry"] {
+  --vibe-primary: #dc2626;
+  --vibe-secondary: #7f1d1d;
+  --vibe-accent: #fca5a5;
+  --vibe-bg: #0f0000;
+  --vibe-text: #fee2e2;
+  --vibe-glow: rgba(220, 38, 38, 0.4);
+  --vibe-gradient: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);
+}
+
+[data-mood="bored"] {
+  --vibe-primary: #a78bfa;
+  --vibe-secondary: #7c3aed;
+  --vibe-accent: #c4b5fd;
+  --vibe-bg: #080010;
+  --vibe-text: #f3e8ff;
+  --vibe-glow: rgba(167, 139, 250, 0.3);
+  --vibe-gradient: linear-gradient(135deg, #4c1d95 0%, #a78bfa 100%);
+}
+
+/* ─── BASE STYLES ────────────────────────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: #050507;
+  color: #ffffff;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0f;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--vibe-primary, #8b5cf6);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vibe-accent, #f472b6);
+}
+
+/* Selection */
+::selection {
+  background: var(--vibe-primary, #8b5cf6);
+  color: white;
+}
+
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--vibe-primary, #8b5cf6);
+  outline-offset: 2px;
+}
+
+/* ─── UTILITY CLASSES ────────────────────────────────────────────────────── */
+@layer utilities {
+  .vibe-glow {
+    box-shadow: 0 0 25px var(--vibe-glow);
+  }
+
+  .vibe-border {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .vibe-glass {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .vibe-text-gradient {
+    background: var(--vibe-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .vibe-bg-gradient {
+    background: var(--vibe-gradient);
+  }
+
+  .noise-overlay::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+}

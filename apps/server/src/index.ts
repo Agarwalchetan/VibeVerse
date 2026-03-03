@@ -1,0 +1,90 @@
+import "dotenv/config";
+import express from "express";
+import { createServer } from "http";
+import { Server } from "socket.io";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import { rateLimit } from "express-rate-limit";
+
+import { roomRouter } from "./routes/rooms";
+import { sessionRouter } from "./routes/sessions";
+import { moderationRouter } from "./routes/moderation";
+import { analyticsRouter } from "./routes/analytics";
+import { livekitRouter } from "./routes/livekit";
+import { registerSocketHandlers } from "./socket/handlers";
+import { errorHandler } from "./middleware/error-handler";
+
+const app = express();
+const httpServer = createServer(app);
+
+// ─── SOCKET.IO ───────────────────────────────────────────────────────────────
+
+const io = new Server(httpServer, {
+  cors: {
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+  transports: ["websocket", "polling"],
+});
+
+// ─── MIDDLEWARE ──────────────────────────────────────────────────────────────
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    credentials: true,
+  })
+);
+
+app.use(
+  helmet({
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: true }));
+
+// Global rate limiter
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests, slow down." },
+});
+app.use(limiter);
+
+// ─── ROUTES ──────────────────────────────────────────────────────────────────
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+app.use("/api/rooms", roomRouter);
+app.use("/api/sessions", sessionRouter);
+app.use("/api/moderation", moderationRouter);
+app.use("/api/analytics", analyticsRouter);
+app.use("/api/livekit", livekitRouter);
+
+// ─── SOCKET HANDLERS ─────────────────────────────────────────────────────────
+
+registerSocketHandlers(io);
+
+// ─── ERROR HANDLER ───────────────────────────────────────────────────────────
+
+app.use(errorHandler);
+
+// ─── START ───────────────────────────────────────────────────────────────────
+
+const PORT = parseInt(process.env.PORT || "4000", 10);
+
+httpServer.listen(PORT, () => {
+  console.log(`[VibeVerse Server] Running on port ${PORT}`);
+  console.log(`[VibeVerse Server] Environment: ${process.env.NODE_ENV || "development"}`);
+});
+
+export { io };
