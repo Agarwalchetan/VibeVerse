@@ -35,7 +35,7 @@ analyticsRouter.get("/user/:userId", async (req, res, next) => {
       Object.entries(moodFreq).sort(([, a], [, b]) => b - a)[0]?.[0] ?? "calm";
 
     res.json({
-      moodTrend: moodHistory.map((h) => ({
+      moodTrend: moodHistory.map((h: { mood: string; energyLevel: number; createdAt: Date }) => ({
         date: h.createdAt.toISOString().split("T")[0],
         mood: h.mood,
         energyLevel: h.energyLevel,

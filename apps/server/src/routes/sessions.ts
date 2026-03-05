@@ -28,7 +28,7 @@ sessionRouter.post("/", async (req, res, next) => {
       select: { mood: true },
     });
 
-    const userHistory = recentHistory.map((h) => h.mood);
+    const userHistory = recentHistory.map((h: { mood: string }) => h.mood);
 
     // Generate AI session
     const aiOutput = await generateMoodSession({
