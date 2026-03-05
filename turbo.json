@@ -29,6 +29,10 @@
     "db:studio": {
       "cache": false,
       "persistent": true
+    },
+    "test": {
+      "cache": false,
+      "outputs": ["coverage/**"]
     }
   }
 }

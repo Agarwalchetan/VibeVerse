@@ -259,3 +259,73 @@ root `.env` loading done in `next.config.js`.
 
 *Next: Spotify/YouTube embed integration, Redis Socket.io adapter, achievement unlock triggers, admin moderation dashboard*
 
+---
+
+## [0.4.0] — 2026-03-06
+
+### Test Infrastructure & CI/CD Pipelines
+
+#### Jest Test Suite (root-level `tests/`)
+
+**Infrastructure**
+- `jest.config.ts` (root) — 4 Jest projects: `packages`, `server`, `web`, `integration`
+- `tests/tsconfig.json` — shared TS config for all test files (`module: CommonJS`, `moduleResolution: Node`, path aliases for all `@vibeverse/*` packages and `@/` web alias)
+- `ts-jest` transform used across all projects; `jsdom` environment for web tests with `@testing-library/jest-dom`
+- Integration project uses `testTimeout: 30000`
+
+**Package tests** (`tests/packages/`)
+- `shared-types.test.ts` — validates all exported types, enums (`MoodType`, `EnergyLevel`, `RoomType`, `ModerationAction`), and shape contracts for `UserProfile`, `Room`, `ChatMessage`, `OnboardingData`, `RoomSummaryInput/Output`
+- `mood-colors.test.ts` — completeness and structure of `MOOD_COLORS` map (10 moods × CSS custom properties)
+- `mood-labels.test.ts` — `MOOD_LABELS` and `ROOM_TYPE_LABELS` coverage and display string checks
+- `ai-prompts.test.ts` — all 5 prompt builders: `buildMoodSessionPrompt`, `buildRoomTopicPrompt`, `buildModerationPrompt`, `buildRoomSummaryPrompt`, `buildSilenceBreakerPrompt`
+
+**Server unit tests** (`tests/server/`)
+- `middleware/auth.test.ts` — `requireAuth` (valid JWT, expired, malformed, missing) + `optionalAuth` (anonymous passthrough)
+- `middleware/error-handler.test.ts` — `AppError` class construction + `errorHandler` Express middleware (AppError vs generic error)
+- `middleware/socket-rate-limit.test.ts` — socket rate limiter with fake timers (allow / block / window reset)
+- `services/ai.service.test.ts` — all 5 AI service functions with mocked `ai-client`: `generateMoodSession`, `generateRoomTopic`, `checkModeration`, `generateRoomSummary`, `generateSilenceBreaker`
+- `routes/rooms.test.ts` — GET list, GET by id, POST create, POST join, DELETE leave
+- `routes/sessions.test.ts` — POST create session, GET user history, PATCH complete
+- `routes/analytics.test.ts` — GET user analytics, GET global analytics
+- `routes/users.test.ts` — GET me, PATCH me, POST onboarding, GET public profile
+- `routes/moderation.test.ts` — POST moderation check endpoint
+- `routes/livekit.test.ts` — POST LiveKit token endpoint
+- `socket/handlers.test.ts` — join-room, leave-room, send-message, send-reaction, disconnect with mock `socket`/`io` objects
+
+**Web unit tests** (`tests/web/`)
+- `stores/mood-store.test.ts` — all Zustand mood store actions and state transitions
+- `stores/user-store.test.ts` — all Zustand user store actions
+- `stores/room-store.test.ts` — all Zustand room store actions including 200-message cap enforcement
+- `lib/api-client.test.ts` — all 10 API client functions with mocked global `fetch`
+- `auth/nextauth.test.ts` — `authOptions` configuration, `jwt` callback (userId injection), `session` callback, `signIn` callback (profile auto-create, uniqueness, error resilience, safe username generation)
+
+**Integration tests** (`tests/integration/`) — all external I/O fully mocked via Jest, no real DB/network
+- `rooms.integration.test.ts` — full rooms API lifecycle: list with filter, get by id, create (+ AI fallback), join (full/inactive/404), leave
+- `sessions.integration.test.ts` — create session (validation, AI call, history logging, XP), get history, PATCH complete
+- `analytics.integration.test.ts` — user analytics (mood trend, completion rate, profile stats, zero-state), global analytics (counts, topMoods)
+
+#### `package.json` Scripts
+- Root `package.json`: `test`, `test:watch`, `test:coverage`, `test:packages`, `test:server`, `test:web`, `test:integration`
+- `apps/server/package.json`: `test`, `test:watch`
+- `apps/web/package.json`: `test`, `test:watch`
+
+#### `turbo.json`
+- Added `test` pipeline task (`cache: false`, `outputs: ["coverage/**"]`)
+
+#### GitHub Actions CI/CD
+- `.github/workflows/ci.yml` — runs on every push and PR to any branch:
+  - `install` → `type-check` + `lint` + `test` (4×matrix) → `build`
+  - Test matrix: `packages` | `server` | `web` | `integration` (fail-fast: false)
+  - Coverage artifacts uploaded for `server` and `packages` projects (7-day retention)
+  - Minimal env stubs injected for CI (all tests are fully mocked — no real secrets needed)
+- `.github/workflows/pr-checks.yml` — PR-specific workflow:
+  - Skips draft PRs automatically
+  - Changed-file detection via `dorny/paths-filter` (server/web/packages/tests)
+  - All 4 test projects run with `--coverage`
+  - Coverage artifacts uploaded per PR (14-day retention)
+  - `pr-ready` summary job acts as a single required status check for branch protection rules
+
+#### Dependencies Added
+- `apps/server` devDependencies: `jest`, `ts-jest`, `@types/jest`, `supertest`, `@types/supertest`
+- `apps/web` devDependencies: `jest`, `jest-environment-jsdom`, `ts-jest`, `@types/jest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`
+
