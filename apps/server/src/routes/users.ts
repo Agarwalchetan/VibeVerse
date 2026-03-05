@@ -28,10 +28,8 @@ userRouter.get("/me", requireAuth, async (req: AuthRequest, res, next) => {
 
 // PATCH /api/users/me — update profile
 const updateProfileSchema = z.object({
-  displayName: z.string().min(1).max(50).optional(),
   username: z.string().min(2).max(30).regex(/^[a-z0-9_]+$/).optional(),
   bio: z.string().max(160).optional(),
-  avatarUrl: z.string().url().optional(),
 });
 
 userRouter.patch("/me", requireAuth, async (req: AuthRequest, res, next) => {
@@ -80,14 +78,10 @@ userRouter.post(
       await prisma.profile.update({
         where: { userId: req.userId },
         data: {
-          onboardingComplete: true,
           ...(data.personalityType
-            ? { personalityType: data.personalityType }
+            ? { personalityType: data.personalityType as any }
             : {}),
-          ...(data.musicGenres ? { musicPreferences: data.musicGenres } : {}),
-          ...(data.copingStrategies
-            ? { copingStrategies: data.copingStrategies }
-            : {}),
+          ...(data.musicGenres ? { musicPreferences: { set: data.musicGenres as any[] } } : {}),
         },
       });
 
@@ -114,13 +108,12 @@ userRouter.get("/:id", optionalAuth, async (req: AuthRequest, res, next) => {
     const profile = await prisma.profile.findFirst({
       where: { userId: req.params.id },
       select: {
-        displayName: true,
         username: true,
-        avatarUrl: true,
         bio: true,
         xp: true,
         level: true,
-        streakDays: true,
+        currentStreak: true,
+        personalityType: true,
         createdAt: true,
       },
     });
