@@ -122,12 +122,31 @@ Most apps ask what you want to watch. VibeVerse starts with emotion and builds t
 │               ├── openai.ts                  # Re-exports from ai-client
 │               └── livekit.ts                 # LiveKit token builder
 │
-└── packages/
-    ├── shared-types/src/index.ts              # All TypeScript interfaces
-    ├── ui/src/
-    │   ├── mood-colors.ts                     # 10-mood color system
-    │   └── mood-labels.ts                     # Mood + room type labels
-    └── ai-prompts/src/index.ts                # 5 prompt builders
+├── packages/
+│   ├── shared-types/src/index.ts              # All TypeScript interfaces
+│   ├── ui/src/
+│   │   ├── mood-colors.ts                     # 10-mood color system
+│   │   └── mood-labels.ts                     # Mood + room type labels
+│   └── ai-prompts/src/index.ts                # 5 prompt builders
+│
+├── tests/                                     # Root-level test suite (4 Jest projects)
+│   ├── tsconfig.json                          # Shared TS config for all test files
+│   ├── packages/                              # Package unit tests (4 files)
+│   ├── server/                                # Server unit tests (10 files)
+│   ├── web/                                   # Web unit tests (5 files)
+│   └── integration/                           # Integration tests (4 files, 30s timeout)
+│
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                             # Push/PR: install→type-check+lint+test→build
+│       └── pr-checks.yml                      # PR: coverage, changed-file detection, pr-ready gate
+│
+└── _docs/
+    ├── ARCHITECTURE.md                        # This file
+    ├── CHANGELOG.md                           # Version history
+    ├── TESTING.md                             # Full test suite documentation
+    ├── CI_CD.md                               # GitHub Actions workflow documentation
+    └── PLANNING.md                            # Future development phases
 ```
 
 ---
@@ -569,4 +588,4 @@ See `_docs/CI_CD.md` for full workflow documentation.
 ---
 
 *Last updated: 2026-03-06*
-*Version: 0.4.1 — Test Fix (analytics mock isolation)*
+*Version: 0.4.2 — CI fix (package-lock.json committed)*

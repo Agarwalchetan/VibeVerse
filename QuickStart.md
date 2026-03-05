@@ -324,7 +324,10 @@ vibeverse/
 │
 ├── _docs/
 │   ├── ARCHITECTURE.md                 ← full system architecture reference
-│   └── CHANGELOG.md                    ← version history
+│   ├── CHANGELOG.md                    ← version history
+│   ├── TESTING.md                      ← test suite documentation (376 tests, 4 projects)
+│   ├── CI_CD.md                        ← GitHub Actions workflow documentation
+│   └── PLANNING.md                     ← future development phases
 │
 ├── apps/
 │   ├── web/                            ← Next.js 14 (App Router)
@@ -347,6 +350,8 @@ vibeverse/
 │   │       │   │   └── [id]/page.tsx   ← /rooms/:id — live room (chat + audio)
 │   │       │   ├── analytics/
 │   │       │   │   └── page.tsx        ← /analytics — mood trends + XP
+│   │       │   ├── profile/
+│   │       │   │   └── page.tsx        ← /profile — XP, level, streak, mood history
 │   │       │   ├── auth/
 │   │       │   │   ├── signin/page.tsx ← /auth/signin — Google + Discord buttons
 │   │       │   │   └── error/page.tsx  ← /auth/error — OAuth error page
@@ -356,7 +361,8 @@ vibeverse/
 │   │       │               └── route.ts ← NextAuth handler (Google + Discord)
 │   │       ├── components/
 │   │       │   └── layout/
-│   │       │       └── providers.tsx   ← SessionProvider + MoodThemeProvider
+│   │       │       ├── providers.tsx   ← SessionProvider + MoodThemeProvider
+│   │       │       └── NavBar.tsx      ← Shared nav + profile dropdown (all auth'd pages)
 │   │       ├── lib/
 │   │       │   ├── prisma.ts           ← Prisma singleton (used by NextAuth)
 │   │       │   └── api-client.ts       ← typed fetch client for apps/server
@@ -418,6 +424,7 @@ vibeverse/
 | `/rooms` | Room Browser | Filter rooms by mood and type |
 | `/rooms/:id` | Live Room | Real-time chat + emoji reactions + audio |
 | `/analytics` | Analytics | Mood trends, XP, level, achievements |
+| `/profile` | Profile | XP, level, streak, mood history, inline edit |
 
 ### Backend API Endpoints
 
@@ -673,28 +680,52 @@ Run `npm install` from the repo root — workspace symlinks must be established 
 
 ### Already done
 - [x] Full monorepo scaffold (Turborepo, shared packages)
-- [x] Next.js 14 App Router frontend (7 pages)
+- [x] Next.js 14 App Router frontend (9 pages: landing, onboarding, dashboard, mood, rooms, live room, analytics, profile, auth)
 - [x] Express + Socket.io backend (6 route groups, full Socket lifecycle)
 - [x] Prisma schema (14 models, PostgreSQL)
 - [x] NextAuth with Google + Discord OAuth
 - [x] Auth middleware on the server (`requireAuth` / `optionalAuth`)
 - [x] User routes (`/api/users/me`, onboarding, public profile)
-- [x] Real API calls wired to dashboard, mood session, and rooms pages
+- [x] Real API calls wired to all pages (dashboard, mood session, rooms, analytics, profile)
 - [x] Single root `.env` — no per-app env files needed
 - [x] Prisma CLI `DATABASE_URL` fix via `dotenv-cli` (`npm run db:*` scripts)
+- [x] Auth fixes (Suspense boundaries, NextAuth signIn callback, env forwarding)
+- [x] Shared `NavBar` component with profile dropdown across all authenticated pages
+- [x] Profile page (`/profile`) — XP, level, streak, dominant mood, mood history grid
+- [x] Creator Mode — Create Room modal on `/rooms` page (name, type, mood, private toggle)
+- [x] Multi-provider AI client (OpenAI / Groq / Gemini via `AI_PROVIDER`)
+- [x] **376-test Jest suite** across 23 test files in 4 projects (packages, server, web, integration)
+- [x] GitHub Actions CI/CD (`ci.yml` full pipeline + `pr-checks.yml` PR quality gate)
+- [x] `package-lock.json` committed and in sync with `package.json`
 
-### Up next (Phase 2 — integrations)
+### Up next (Phase 5 — Media Embeds)
 - [ ] **Spotify embed** — search tracks by mood via Spotify Web API, render iframes in the session player
 - [ ] **YouTube embed** — search short clips by mood keyword via YouTube Data API
-- [ ] **Analytics page API wiring** — connect `/analytics` page to `GET /api/analytics/user/:id`
-- [ ] **Redis adapter** — add `@socket.io/redis-adapter` for multi-instance Socket.io
-- [ ] **Redis room state cache** — cache active participant lists
+- [ ] New server routes: `GET /api/media/spotify?mood=` and `GET /api/media/youtube?mood=`
 
-### Phase 3 — features
-- [ ] **Creator Mode** — custom mood packs, private room creation, event hosting
-- [ ] **AI Voice Host** — LiveKit Agents SDK for a voice-driven room host
-- [ ] **Premium subscription** — Stripe integration for the premium tier
-- [ ] **Push notifications** — notify users when a friend joins a room
+### Phase 6 — Redis & Real-Time Scaling
+- [ ] **Redis adapter** — add `@socket.io/redis-adapter` for multi-instance Socket.io
+- [ ] **Redis room state cache** — cache active participant lists and last N messages per room
+
+### Phase 7 — Achievement System
+- [ ] Achievement unlock trigger service (first_session, streaks, room milestones, mood explorer)
+- [ ] Socket event `achievements:unlocked` pushed to client on unlock
+- [ ] Achievement toast notification in frontend
+
+### Phase 8 — Room Summary & Post-Room Experience
+- [ ] Auto-generate room summary when room ends (call Pipeline 4)
+- [ ] Post-room summary page `/rooms/:id/summary`
+
+### Phase 9+ — Future
+- [ ] Admin moderation dashboard (role-gated `/admin` page)
+- [ ] Social graph UI (follow/unfollow, follower feeds)
+- [ ] AI Voice Host (LiveKit Agents SDK)
+- [ ] Premium subscription (Stripe)
+- [ ] Push notifications (Web Push API)
+- [ ] E2E tests (Playwright) + Codecov coverage badges
+- [ ] Deployment config (Vercel / Railway / Docker Compose)
+
+> See `_docs/PLANNING.md` for full detail on every planned phase.
 
 ---
 
@@ -726,4 +757,4 @@ npm run db:studio --workspace=apps/web
 
 ---
 
-*QuickStart version 0.3.0 — matches VibeVerse build commits `4250278`, `6e41b4c`, `224aee7`, `48afc41` + Prisma dotenv-cli fix*
+*QuickStart version 0.4.2 — matches VibeVerse v0.4.2 (commit `2b0b1a0`)*

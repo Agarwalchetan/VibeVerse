@@ -246,5 +246,28 @@ npm run build
 
 ---
 
+## Known CI Gotchas
+
+### `package-lock.json` must be committed and in sync
+
+`npm ci` (used in all CI jobs) requires `package-lock.json` to exactly match `package.json`.
+If you add or remove dependencies locally, always run `npm install` from the repo root to
+regenerate the lock file, then commit it alongside the `package.json` change.
+
+Symptom when out of sync:
+```
+npm ci can only install packages when your package.json and package-lock.json
+are in sync. Please update your lock file.
+```
+
+Fix:
+```bash
+npm install          # regenerates package-lock.json
+git add package-lock.json
+git commit -m "fix: sync package-lock.json"
+```
+
+---
+
 *Last updated: 2026-03-06*
-*Version: 0.4.0 — ci.yml + pr-checks.yml*
+*Version: 0.4.2 — Added package-lock.json CI gotcha note*

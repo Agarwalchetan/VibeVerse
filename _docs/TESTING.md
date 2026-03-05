@@ -583,4 +583,4 @@ npx jest --testPathPatterns="your-pattern" --forceExit
 ---
 
 *Last updated: 2026-03-06*
-*Version: 0.4.1 — 376 tests, 23 files, 4 projects*
+*Version: 0.4.2 — 376 tests, 23 files, 4 projects (no test changes since v0.4.1)*
