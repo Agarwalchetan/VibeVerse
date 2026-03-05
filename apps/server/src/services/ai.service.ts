@@ -14,7 +14,7 @@ import type {
   RoomSummaryInput,
   RoomSummaryOutput,
 } from "@vibeverse/shared-types";
-import { generateJSON, generateText } from "../lib/openai";
+import { generateJSON, generateText } from "../lib/ai-client";
 
 // ─── MOOD SESSION GENERATOR ───────────────────────────────────────────────────
 
