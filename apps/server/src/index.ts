@@ -97,4 +97,19 @@ httpServer.listen(PORT, () => {
   console.log(`[VibeVerse Server] Environment: ${process.env.NODE_ENV || "development"}`);
 });
 
+// Graceful error handler — prevents unhandled 'error' event crash
+httpServer.on("error", (err: NodeJS.ErrnoException) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(
+      `[VibeVerse Server] Port ${PORT} is already in use.\n` +
+      `  Run this to free it:  npx kill-port ${PORT}\n` +
+      `  Or set a different PORT in your .env`
+    );
+    process.exit(1);
+  } else {
+    console.error("[VibeVerse Server] Fatal server error:", err);
+    process.exit(1);
+  }
+});
+
 export { io };
