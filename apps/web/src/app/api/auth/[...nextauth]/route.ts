@@ -24,13 +24,10 @@ export const authOptions: NextAuthOptions = {
   },
 
   callbacks: {
-    async jwt({ token, user, account }) {
-      // On initial sign-in: user and account are present
+    async jwt({ token, user }) {
+      // On initial sign-in user is present — store id in token
       if (user) {
         token.userId = user.id;
-      }
-      if (account) {
-        token.provider = account.provider;
       }
       return token;
     },
@@ -42,23 +39,34 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
 
-    async signIn({ user, account }) {
-      // Auto-create profile row on first sign-in
+    async signIn({ user }) {
+      // Auto-create Profile row on first sign-in.
+      // Only fields that exist in the Prisma Profile model are set here.
+      // (Profile has: userId, username — no displayName/avatarUrl columns)
       if (user.id) {
-        const existing = await prisma.profile.findUnique({
-          where: { userId: user.id },
-        });
-        if (!existing) {
-          await prisma.profile.create({
-            data: {
-              userId: user.id,
-              username:
-                user.name?.toLowerCase().replace(/\s+/g, "_") ??
-                `user_${user.id.slice(0, 6)}`,
-              displayName: user.name ?? "Vibe User",
-              avatarUrl: user.image ?? null,
-            },
+        try {
+          const existing = await prisma.profile.findUnique({
+            where: { userId: user.id },
           });
+          if (!existing) {
+            // Build a URL-safe username from the OAuth display name
+            const baseUsername =
+              user.name?.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 20) ??
+              `user_${user.id.slice(0, 6)}`;
+
+            // Ensure username uniqueness by appending a short suffix
+            const username = `${baseUsername}_${user.id.slice(-4)}`;
+
+            await prisma.profile.create({
+              data: {
+                userId: user.id,
+                username,
+              },
+            });
+          }
+        } catch (err) {
+          // Log but don't block sign-in if profile creation fails
+          console.error("[NextAuth] Failed to create profile:", err);
         }
       }
       return true;

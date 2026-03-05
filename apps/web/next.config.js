@@ -14,12 +14,20 @@ const nextConfig = {
   ],
 
   // Expose NEXT_PUBLIC_ vars that come from the root .env.
-  // Next.js automatically forwards any env var that starts with NEXT_PUBLIC_
-  // as long as they are present in process.env at build time — which the
-  // loadEnv() call above ensures.
+  // Server-only auth vars (NEXTAUTH_*) are also made available here so that
+  // Next.js can resolve them in API routes and server components without
+  // requiring a per-app .env file.
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_LIVEKIT_URL: process.env.NEXT_PUBLIC_LIVEKIT_URL,
+    NEXTAUTH_URL: process.env.NEXTAUTH_URL,
+    NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+    DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID,
+    DISCORD_CLIENT_SECRET: process.env.DISCORD_CLIENT_SECRET,
+    DATABASE_URL: process.env.DATABASE_URL,
+    DIRECT_URL: process.env.DIRECT_URL,
   },
 
   images: {
