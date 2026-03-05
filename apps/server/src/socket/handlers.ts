@@ -1,6 +1,5 @@
 import { Server, Socket } from "socket.io";
 import type { ServerToClientEvents, ClientToServerEvents } from "@vibeverse/shared-types";
-import { prisma } from "../lib/prisma";
 import { moderateMessage, generateSilenceBreaker } from "../services/ai.service";
 import { rateLimit } from "../middleware/socket-rate-limit";
 

@@ -2,7 +2,6 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { generateMoodSession } from "../services/ai.service";
-import { AppError } from "../middleware/error-handler";
 
 export const sessionRouter = Router();
 

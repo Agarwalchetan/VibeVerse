@@ -1,7 +1,5 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
-import { AppError } from "../middleware/error-handler";
-
 export const analyticsRouter = Router();
 
 // GET /api/analytics/user/:userId
@@ -9,7 +7,7 @@ analyticsRouter.get("/user/:userId", async (req, res, next) => {
   try {
     const userId = req.params.userId;
 
-    const [moodHistory, profile, sessionStats, roomStats] = await Promise.all([
+    const [moodHistory, profile, roomStats] = await Promise.all([
       prisma.moodHistory.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
@@ -19,11 +17,6 @@ analyticsRouter.get("/user/:userId", async (req, res, next) => {
       prisma.profile.findUnique({
         where: { userId },
         select: { xp: true, level: true, currentStreak: true },
-      }),
-      prisma.moodSession.aggregate({
-        where: { userId },
-        _count: { id: true },
-        _sum: { completed: false }, // workaround
       }),
       prisma.roomParticipant.count({ where: { userId } }),
     ]);

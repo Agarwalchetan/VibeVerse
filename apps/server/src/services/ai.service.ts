@@ -60,7 +60,7 @@ export async function moderateMessage(
   // Fast check: if message is short and safe-looking, skip AI
   const text = input.messageText.trim();
   if (text.length < 3) {
-    return { riskScore: 0, action: "allow" };
+    return { riskScore: 0, action: "allow" as const };
   }
 
   const prompt = buildModerationPrompt(input);
