@@ -427,7 +427,7 @@ export default function OnboardingPage() {
                 <span className="text-white font-semibold">
                   {selectedMood ? MOOD_LABELS[selectedMood].label : "something"}
                 </span>
-                {" "}— we've got something for that.
+                {" "}— we&apos;ve got something for that.
               </p>
 
               <p className="text-white/30 text-sm mb-12">

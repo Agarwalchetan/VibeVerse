@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
 import { createLiveKitToken } from "../lib/livekit";
-import { AppError } from "../middleware/error-handler";
 
 export const livekitRouter = Router();
 
