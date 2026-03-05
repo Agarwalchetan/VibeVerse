@@ -136,5 +136,126 @@ root `.env` loading done in `next.config.js`.
 
 ---
 
-*Next: Spotify/YouTube embed integration, Redis Socket.io adapter, Analytics page API wiring, Creator Mode*
+## [0.3.0] — 2026-03-06
+
+### Phase 3 — Auth Hardening, Real Data Wiring & User Layer
+
+#### Auth Fixes (all root causes resolved)
+
+- **`apps/web/next.config.js`** — added all auth-critical env vars to the `env:` block so
+  Next.js API routes can read them from the root `.env`:
+  `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DATABASE_URL`, `DIRECT_URL`
+- **`apps/web/src/app/api/auth/[...nextauth]/route.ts`** — removed non-existent
+  `displayName` and `avatarUrl` fields from the `Profile.create()` call in the `signIn`
+  callback; these fields do not exist in the Prisma `Profile` model and caused every
+  sign-in to crash at the database layer
+- **`apps/web/src/app/auth/signin/page.tsx`** — wrapped `useSearchParams()` in a
+  `<Suspense>` boundary (required by Next.js 14 App Router)
+- **`apps/web/src/app/auth/error/page.tsx`** — same `<Suspense>` fix
+- **`apps/web/src/lib/prisma.ts`** — reduced Prisma log level from
+  `["query","error","warn"]` to `["error"]` in development (was flooding terminal
+  and making server appear to hang)
+
+#### Server Stability Fixes
+
+- **`apps/server/src/index.ts`** — added `httpServer.on("error", ...)` handler for
+  `EADDRINUSE`; previously an unhandled error event would crash the process silently
+- **`apps/server/src/lib/ai-client.ts`** — new multi-provider AI client with lazy
+  initialization (no `new OpenAI()` at module load time); controlled by `AI_PROVIDER`
+  env var (`openai` | `groq` | `gemini`)
+- **`apps/server/src/lib/openai.ts`** — re-exports from `ai-client.ts`
+- **`apps/server/src/services/ai.service.ts`** — early-return narrowed with `as const`
+  to fix LSP false positive on `ModerationAction` union
+- **`apps/server/tsconfig.json`** — resolved `module: NodeNext` vs `module: CommonJS`
+  conflict between base config and server override
+- **`apps/server/package.json`** — `tsx watch` `--ignore` flags added for
+  `node_modules`, `dist`, and packages to eliminate slow recompile
+
+#### Server Route Bug Fixes
+
+- **`apps/server/src/routes/analytics.ts`**
+  - Removed invalid `_sum: { completed: false }` aggregate field (not in
+    `MoodSessionSumAggregateInputType`); replaced with two separate `prisma.moodSession.count()`
+    calls for total and completed
+  - Removed unused `AppError` import
+  - Removed unused `sessionStats` variable from `Promise.all`
+- **`apps/server/src/routes/sessions.ts`** — removed unused `AppError` import
+- **`apps/server/src/routes/users.ts`**
+  - Removed non-existent `displayName` and `avatarUrl` from `updateProfileSchema`
+    (fields do not exist in `Profile` model)
+  - Removed non-existent `displayName`, `avatarUrl`, `streakDays` from the public
+    profile `select` in `GET /api/users/:id`
+  - Removed non-existent `onboardingComplete` and `copingStrategies` from the
+    onboarding profile `update`; `musicPreferences` update fixed to use Prisma's
+    `{ set: [...] }` syntax for scalar lists
+- **`apps/server/src/socket/handlers.ts`** — removed unused `prisma` import
+
+#### Analytics Page — Real Data Wired
+
+- **`apps/web/src/app/analytics/page.tsx`**
+  - Fetches from `GET /api/analytics/user/:id` on mount
+  - Skeleton loading states while data loads
+  - Empty / zero state when no data yet
+  - Fixed double type cast: `as unknown as AnalyticsData` (was `as AnalyticsData`)
+  - Fallback to zero-state object on API error so UI always renders
+
+#### Shared NavBar Component
+
+- **`apps/web/src/components/layout/NavBar.tsx`** — new shared navigation bar used
+  across all authenticated pages:
+  - Logo linking to `/dashboard`
+  - Centre nav links (Dashboard, Rooms, Analytics) or a configurable back-link
+    (`backHref` / `backLabel` props)
+  - Profile avatar button (shows first initial) with animated dropdown:
+    - User name + email
+    - Links: View Profile, Dashboard, Analytics, Rooms
+    - Sign out button (calls `signOut({ callbackUrl: "/" })`)
+  - Dropdown closes on outside click via `mousedown` listener
+- **`apps/web/src/app/dashboard/page.tsx`** — inline `<nav>` replaced with `<NavBar />`
+- **`apps/web/src/app/rooms/page.tsx`** — inline `<nav>` replaced with `<NavBar />`
+- **`apps/web/src/app/analytics/page.tsx`** — inline `<nav>` replaced with
+  `<NavBar backHref="/dashboard" backLabel="Dashboard" />`
+
+#### Profile Page
+
+- **`apps/web/src/app/profile/page.tsx`** — new page at `/profile`:
+  - Avatar initial (first letter of `session.user.name`)
+  - Display name, `@username`, bio
+  - Inline edit form for username and bio (PATCH `/api/users/me`)
+  - Stats row: Level, XP, Streak (days), Total Sessions
+  - Animated XP progress bar toward next level (`XP % 500`)
+  - Level title (Vibe Newbie → Vibe Seeker → Vibe Explorer → Vibe Adept → Vibe Master)
+  - Dominant mood card (most frequent mood from last 30 sessions)
+  - Recent mood history grid (up to 14 mood emojis with tooltips)
+  - Rooms joined stat card
+  - Empty state when no profile exists
+  - Redirects to `/auth/signin` if unauthenticated
+
+#### Creator Mode — Create Room Modal
+
+- **`apps/web/src/app/rooms/page.tsx`** — "Create Room" button added to page header:
+  - Unauthenticated users are redirected to sign-in
+  - Authenticated users open the `CreateRoomModal`
+- **`CreateRoomModal`** (inline component in `rooms/page.tsx`):
+  - Room name (required, max 60 chars)
+  - Room type selector (5 types: vent, ai_dj, debate, storytelling, lofi_chill)
+  - Mood tag selector (10 moods with emoji)
+  - Private room toggle (animated CSS toggle switch)
+  - Calls `POST /api/rooms` via `createRoom()` from `api-client.ts`
+  - On success: closes modal and navigates to the new room (`/rooms/:id`)
+  - Inline error display on failure
+  - Spring-animated entry/exit via `AnimatePresence`
+
+#### Code Quality
+
+- **`apps/web/src/app/mood/page.tsx`** — prefixed unused parameters in helper
+  functions with `_` (`_mood` in `getMockEncouragement`, `_energy` in `getMockIntro`)
+- **`apps/web/src/app/rooms/[id]/page.tsx`** — removed unused `useCallback`, `useRouter`,
+  `addMessage`, `currentMood`, `useMoodStore` references
+- Web TypeScript build (`tsc --noEmit`) passes with **zero errors** after all changes
+
+---
+
+*Next: Spotify/YouTube embed integration, Redis Socket.io adapter, achievement unlock triggers, admin moderation dashboard*
 

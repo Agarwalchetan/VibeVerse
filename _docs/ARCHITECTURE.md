@@ -39,8 +39,9 @@ Most apps ask what you want to watch. VibeVerse starts with emotion and builds t
 ### Frontend: `/apps/web`
 - **Next.js 14** (App Router, SSR)
 - **Tailwind CSS** with mood-adaptive CSS variables
-- **Framer Motion** for transitions
+- **Framer Motion** for transitions and modal animations
 - **Zustand** for state (mood, user, room stores)
+- **NextAuth.js** with Google + Discord OAuth (PrismaAdapter)
 - **LiveKit client SDK** for audio
 - **Socket.io client** for real-time chat
 - **Recharts** for analytics visualizations
@@ -49,12 +50,12 @@ Most apps ask what you want to watch. VibeVerse starts with emotion and builds t
 - **Node.js + Express** REST API
 - **Socket.io** for room lifecycle + chat
 - **LiveKit Server SDK** for audio room tokens
-- **OpenAI GPT-4o-mini** for all AI pipelines
-- **Prisma ORM** connected to PostgreSQL
+- **Multi-provider AI client** — OpenAI / Groq / Gemini, controlled by `AI_PROVIDER` env var
+- **Prisma ORM** connected to PostgreSQL (Neon hosted)
 
 ### Database
-- **PostgreSQL** via Prisma
-- 11 core tables (see Database Schema section)
+- **PostgreSQL** via Prisma (Neon hosted, not localhost)
+- 14 models (see Database Schema section)
 
 ### Packages
 - `@vibeverse/shared-types` — TypeScript types shared across web/server
@@ -75,37 +76,48 @@ Most apps ask what you want to watch. VibeVerse starts with emotion and builds t
 │   │   │   │   ├── onboarding/page.tsx        # 5-step onboarding
 │   │   │   │   ├── dashboard/page.tsx         # Main mood hub
 │   │   │   │   ├── mood/page.tsx              # 10-min mood session
-│   │   │   │   ├── rooms/page.tsx             # Room browser
+│   │   │   │   ├── rooms/page.tsx             # Room browser + Creator Mode
 │   │   │   │   ├── rooms/[id]/page.tsx        # Live room
-│   │   │   │   └── analytics/page.tsx         # Mood analytics
+│   │   │   │   ├── analytics/page.tsx         # Mood analytics (real API)
+│   │   │   │   ├── profile/page.tsx           # User profile page
+│   │   │   │   └── auth/
+│   │   │   │       ├── signin/page.tsx        # OAuth sign-in
+│   │   │   │       └── error/page.tsx         # Auth error page
 │   │   │   ├── components/
-│   │   │   │   └── layout/providers.tsx       # Session + theme provider
-│   │   │   ├── store/
-│   │   │   │   ├── mood-store.ts              # Zustand mood state
-│   │   │   │   ├── user-store.ts              # Zustand user state
-│   │   │   │   └── room-store.ts              # Zustand room state
-│   │   │   └── app/globals.css               # Mood CSS variables
-│   │   └── prisma/schema.prisma              # Full DB schema
+│   │   │   │   └── layout/
+│   │   │   │       ├── providers.tsx          # Session + theme provider
+│   │   │   │       └── NavBar.tsx             # Shared nav with profile dropdown
+│   │   │   ├── lib/
+│   │   │   │   ├── prisma.ts                  # Prisma singleton (NextAuth adapter)
+│   │   │   │   └── api-client.ts              # Typed fetch client for all endpoints
+│   │   │   └── store/
+│   │   │       ├── mood-store.ts              # Zustand mood state
+│   │   │       ├── user-store.ts              # Zustand user state
+│   │   │       └── room-store.ts              # Zustand room state
+│   │   └── prisma/schema.prisma              # Full DB schema (14 models)
 │   │
 │   └── server/                # Express + Socket.io backend
 │       └── src/
-│           ├── index.ts                       # Server entry
+│           ├── index.ts                       # Server entry (EADDRINUSE handled)
 │           ├── routes/
 │           │   ├── rooms.ts                   # Room CRUD + join
 │           │   ├── sessions.ts                # Mood session generation
 │           │   ├── moderation.ts              # AI moderation endpoint
 │           │   ├── analytics.ts               # User + global analytics
+│           │   ├── users.ts                   # Profile CRUD + onboarding
 │           │   └── livekit.ts                 # LiveKit token generation
 │           ├── services/
-│           │   └── ai.service.ts              # All 4 AI pipelines
+│           │   └── ai.service.ts              # All AI pipelines
 │           ├── socket/
 │           │   └── handlers.ts                # Socket.io event handlers
 │           ├── middleware/
+│           │   ├── auth.ts                    # requireAuth / optionalAuth
 │           │   ├── error-handler.ts           # Global error handler
 │           │   └── socket-rate-limit.ts       # Per-socket rate limiting
 │           └── lib/
 │               ├── prisma.ts                  # Prisma client singleton
-│               ├── openai.ts                  # OpenAI client + helpers
+│               ├── ai-client.ts               # Multi-provider AI client (lazy init)
+│               ├── openai.ts                  # Re-exports from ai-client
 │               └── livekit.ts                 # LiveKit token builder
 │
 └── packages/
@@ -136,35 +148,65 @@ State persisted via Zustand + localStorage.
 - Session phases: Intro → Music → Interaction → Quote → Outro
 - **Micro-interactions:** Breathing (4-7-8), Reflection, Challenge, Gratitude, Affirmation
 - **Completion:** +25 XP, session stored in DB, redirect to rooms
+- Authenticated: AI session from `POST /api/sessions`; unauthenticated: local mock fallback
 
 ### C. Vibe Rooms
 - 5 types: AI DJ, Vent, Debate, Storytelling, LoFi Chill
 - Features: live audio (LiveKit), real-time chat (Socket.io), reactions, raise hand, AI topic
 - AI generates opening question + 3 follow-up prompts per room
 - Silence breaker: 90s of inactivity → AI sends a re-engagement message
+- **Creator Mode:** authenticated users can create rooms from `/rooms` via modal
+  (name, type, mood tag, private toggle) — calls `POST /api/rooms`, navigates to new room
 
 ### D. Analytics Dashboard
-- Energy trend chart (7 days)
+- Energy trend chart (last 30 sessions, Recharts)
 - Mood frequency bar chart
 - Session stats (total, completion rate)
 - XP + level progress bar
 - Achievement grid (6 achievements, unlockable)
+- Real data from `GET /api/analytics/user/:id`; zero-state fallback on error
 
-### E. Safety Layer
-- All messages pass through OpenAI moderation
+### E. Profile Page
+- Avatar initial, display name, `@username`, bio
+- Inline editing: username + bio via `PATCH /api/users/me`
+- Stats: Level, XP, Streak, Total Sessions
+- Animated XP progress bar
+- Level titles: Vibe Newbie → Vibe Seeker → Vibe Explorer → Vibe Adept → Vibe Master
+- Dominant mood card (most frequent from analytics)
+- Recent mood history grid (last 14 sessions as emoji)
+- Rooms joined count
+
+### F. Navigation
+- Shared `NavBar` component across all authenticated pages
+- Profile avatar dropdown: user info, nav links, sign-out
+- Closes on outside click
+
+### G. Safety Layer
+- All messages pass through AI moderation
 - Risk score 0-1 → action: allow / warn / mute / remove / flag
 - Socket-level rate limiting (5 messages / 5s)
-- Shadow ban support in DB (isShadowBanned field)
+- Shadow ban support in DB (`isShadowBanned` field)
 - Report system (Message → Report → Admin review)
 
 ---
 
 ## AI Layer
 
+### Provider Selection
+Controlled by `AI_PROVIDER` env var. Defaults to `openai`.
+
+| Provider | Env var | Default model |
+|----------|---------|---------------|
+| OpenAI | `AI_PROVIDER=openai` | `gpt-4o-mini` (override: `OPENAI_MODEL`) |
+| Groq | `AI_PROVIDER=groq` | `llama3-8b-8192` (override: `GROQ_MODEL`) |
+| Gemini | `AI_PROVIDER=gemini` | `gemini-1.5-flash` (override: `GEMINI_MODEL`) |
+
+All providers are lazily initialized — no SDK constructor is called at module load time.
+
 ### Pipeline 1: Mood Session Generator
 **Input:** mood, energy level, user history, time of day, music preferences
 **Output:** title, themeColor, encouragementMessage, aiIntro, microInteraction, quoteCard
-**Model:** GPT-4o-mini, JSON mode, temp 0.8
+**Model:** GPT-4o-mini (or configured provider), JSON mode, temp 0.8
 
 ### Pipeline 2: Room Topic Generator
 **Input:** roomMood, roomType, participantCount, timeOfDay
@@ -194,20 +236,73 @@ Tables (PostgreSQL via Prisma):
 
 | Table | Description |
 |-------|-------------|
-| `User` | Auth user (NextAuth compatible) |
-| `Profile` | Extended user data, XP, level, settings |
+| `User` | Auth user (NextAuth compatible) — `name`, `email`, `image` |
+| `Profile` | Extended user data — `username`, `bio`, `xp`, `level`, `currentStreak`, `personalityType`, `musicPreferences` |
 | `Account` | OAuth accounts (NextAuth) |
 | `Session` | Auth sessions (NextAuth) |
-| `MoodHistory` | Per-entry mood log |
-| `MoodSession` | Generated 10-min sessions with AI content |
-| `Room` | Vibe rooms (type, mood, topic, LiveKit room name) |
-| `RoomParticipant` | Who joined which room, when |
-| `Message` | Chat messages with moderation scores |
+| `MoodHistory` | Per-entry mood log with `energyLevel` and `timeOfDay` |
+| `MoodSession` | Generated 10-min sessions with full AI content JSON |
+| `Room` | Vibe rooms — type, mood, topic, LiveKit room name, private flag |
+| `RoomParticipant` | Who joined which room and when |
+| `Message` | Chat messages with moderation scores and `flagged` boolean |
 | `Report` | User reports on messages |
-| `Achievement` | Achievement definitions |
+| `Achievement` | Achievement definitions (8 types) |
 | `UserAchievement` | Unlocked achievements per user |
 | `Subscription` | Free / Premium tier |
-| `Follow` | Social graph |
+| `Follow` | Social graph (follower ↔ following) |
+
+**Key constraints:**
+- `Profile.username` — unique, indexed
+- `RoomParticipant` — unique on `[roomId, userId]`
+- `Follow` — unique on `[followerId, followingId]`
+- `Room.livekitRoomName` — unique
+
+---
+
+## API Routes
+
+### Sessions
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/api/sessions` | No | Generate AI mood session |
+| GET | `/api/sessions/user/:userId` | No | Get user session history |
+| PATCH | `/api/sessions/:id/complete` | No | Mark session complete, grant XP |
+
+### Rooms
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/api/rooms` | No | List active rooms (filter by `?mood=`) |
+| POST | `/api/rooms` | No | Create a room |
+| GET | `/api/rooms/:id` | No | Get single room |
+| POST | `/api/rooms/:id/join` | No | Join room, get LiveKit token |
+
+### Users
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/api/users/me` | Required | Get own user + profile + achievements |
+| PATCH | `/api/users/me` | Required | Update username, bio |
+| POST | `/api/users/onboarding` | Required | Save onboarding data |
+| GET | `/api/users/:id` | Optional | Public profile view |
+
+### Analytics
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/api/analytics/user/:userId` | No | User analytics (mood trend, XP, streak) |
+| GET | `/api/analytics/global` | No | Platform-wide stats |
+
+### Analytics Response Shape (`GET /api/analytics/user/:userId`)
+```ts
+{
+  moodTrend: { date: string; mood: string; energyLevel: number }[];
+  mostFrequentMood: string;
+  sessionCompletionRate: number;   // 0-100
+  totalSessions: number;
+  totalRoomsJoined: number;
+  currentStreak: number;
+  xp: number;
+  level: number;
+}
+```
 
 ---
 
@@ -228,7 +323,7 @@ Tables (PostgreSQL via Prisma):
 - `room:participant-joined` — someone joined
 - `room:participant-left` — someone left
 - `room:topic-update` — AI updated the topic
-- `room:ai-message` — AI host message
+- `room:ai-message` — AI host message (silence breaker)
 - `room:reaction` — emoji reaction
 - `moderation:warning` — warning to the sender
 
@@ -245,6 +340,9 @@ Tables (PostgreSQL via Prisma):
 Landing Page
     │
     ▼
+Sign In (Google / Discord)
+    │
+    ▼
 Onboarding (5 steps)
     │
     ▼
@@ -253,15 +351,17 @@ Dashboard ───────────────────────�
     ▼ (select mood)                         ▼
 Mood Session                            Live Rooms
     │                                       │
-    │ Intro                             Browse Rooms
+    │ Intro                             Browse + Filter
     │ → Music                               │
-    │ → Micro-interaction               Join Room
+    │ → Micro-interaction           Create Room (Creator Mode)
     │ → Quote Card                          │
-    │ → Outro                       Live Audio + Chat
-    │                                   Reactions
-    ▼ (complete, +25 XP)             AI Host Messages
+    │ → Outro                           Join Room
+    │                               Live Audio + Chat
+    ▼ (complete, +25 XP)             Reactions + AI Host
     │                                       │
-    └────────────────► Analytics Dashboard ◄┘
+    └──────────────┬─────────────────────────┘
+                   │
+              Analytics ←→ Profile
 ```
 
 ---
@@ -286,7 +386,7 @@ Injected by `MoodThemeProvider` in `providers.tsx` based on Zustand mood state.
 
 **Phase 1 (0-500 concurrent):**
 - Single server instance
-- PostgreSQL on managed service (Railway/Supabase)
+- PostgreSQL on Neon (hosted)
 - LiveKit Cloud for audio
 
 **Phase 2 (500-5k concurrent):**
@@ -305,30 +405,44 @@ Injected by `MoodThemeProvider` in `providers.tsx` based on Zustand mood state.
 
 ## Environment Setup
 
+All environment variables live in a **single root `.env`** file. Neither app has its own
+`.env`. The `dotenv-cli` wrapper ensures Prisma CLI can also read from it.
+
 See `.env.example` for all required variables.
 
 ```bash
 # Install dependencies
 npm install
 
-# Start development
+# Start development (both apps via Turborepo)
 npm run dev
 
-# Database
-cd apps/web && npx prisma migrate dev
-cd apps/web && npx prisma db push
+# Database (always use npm scripts, never npx prisma directly)
+npm run db:generate  --workspace=apps/web
+npm run db:push      --workspace=apps/web
+npm run db:migrate   --workspace=apps/web
+npm run db:studio    --workspace=apps/web
 
 # Build
 npm run build
 ```
 
-Required services:
-- PostgreSQL database
-- OpenAI API key (GPT-4o-mini)
+### Required Services
+- PostgreSQL database (Neon recommended)
+- OpenAI API key (or Groq / Gemini — set `AI_PROVIDER`)
 - LiveKit Cloud account (or self-hosted)
-- NextAuth secret
+- Google OAuth app + Discord OAuth app
+- NextAuth secret (`openssl rand -base64 32`)
+
+### AI Provider Configuration
+```env
+AI_PROVIDER=openai          # or: groq, gemini
+OPENAI_API_KEY=sk-...
+GROQ_API_KEY=gsk_...        # optional, if using groq
+GEMINI_API_KEY=...          # optional, if using gemini
+```
 
 ---
 
-*Last updated: 2026-03-04*
-*Version: 0.1.0 — Initial Build*
+*Last updated: 2026-03-06*
+*Version: 0.3.0 — Auth Hardening, Real Data Wiring & User Layer*
