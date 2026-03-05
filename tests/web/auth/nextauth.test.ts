@@ -47,7 +47,7 @@ jest.mock("@/lib/prisma", () => ({
 }));
 
 // ── Import after mocks ─────────────────────────────────────────────────────────
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 /** Pull a typed callback out of authOptions.callbacks */
