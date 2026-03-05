@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --ignore node_modules --ignore dist --ignore ../../packages src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit"
