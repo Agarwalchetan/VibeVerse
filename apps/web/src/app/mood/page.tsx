@@ -526,13 +526,13 @@ function getMockColor(mood: MoodType): string {
   return colors[mood];
 }
 
-function getMockEncouragement(mood: MoodType, energy: number): string {
+function getMockEncouragement(_mood: MoodType, energy: number): string {
   if (energy <= 2) return "You don't have to perform right now. Just exist.";
   if (energy >= 4) return "That energy? Let's do something with it.";
   return "You showed up. That already counts.";
 }
 
-function getMockIntro(mood: MoodType, energy: number): string {
+function getMockIntro(mood: MoodType, _energy: number): string {
   const intros: Record<MoodType, string> = {
     tired: "You're here, and you're running low — and that's completely valid. This session isn't here to push you. It's here to meet you exactly where you are, low battery and all.",
     angry: "Something got under your skin. That anger is real information — not something to suppress or apologize for. This session gives that feeling somewhere to go.",

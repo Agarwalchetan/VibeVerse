@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getRooms } from "@/lib/api-client";
 import { MOOD_LABELS, ROOM_TYPE_LABELS } from "@vibeverse/ui";
 import type { MoodType, RoomType } from "@vibeverse/shared-types";
+import NavBar from "@/components/layout/NavBar";
 
 const FALLBACK_ROOMS = [
   { id: "1", name: "Late Night Lonely 2AM", type: "vent" as RoomType, moodTag: "lonely" as MoodType, _count: { participants: 24 }, aiTopic: "What's one thing you wish someone understood about you?", energyLevel: "low" },
@@ -69,16 +70,7 @@ export default function RoomsPage() {
   return (
     <div className="min-h-screen bg-dark-950 text-white">
       {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 border-b border-white/5 bg-dark-950/80 backdrop-blur-lg">
-        <Link href="/dashboard" className="font-bold text-xl">
-          <span className="text-white">Vibe</span>
-          <span style={{ background: "linear-gradient(135deg, #8B5CF6, #EC4899)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Verse</span>
-        </Link>
-        <div className="flex items-center gap-2 text-sm text-white/40">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-          {totalVibing.toLocaleString()} people vibing
-        </div>
-      </nav>
+      <NavBar />
 
       <div className="pt-24 px-6 max-w-5xl mx-auto pb-20">
         <motion.div
@@ -87,7 +79,13 @@ export default function RoomsPage() {
           className="mb-10"
         >
           <h1 className="text-4xl font-bold text-white mb-2">Live Rooms</h1>
-          <p className="text-white/40">Find your people in real time</p>
+          <p className="text-white/40">
+            Find your people in real time &nbsp;&middot;&nbsp;
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse inline-block" />
+              {totalVibing.toLocaleString()} people vibing
+            </span>
+          </p>
         </motion.div>
 
         {/* Mood filter */}

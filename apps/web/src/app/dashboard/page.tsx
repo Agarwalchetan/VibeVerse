@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMoodStore } from "@/store/mood-store";
 import { getRooms } from "@/lib/api-client";
 import { MOOD_LABELS, ROOM_TYPE_LABELS } from "@vibeverse/ui";
 import type { MoodType } from "@vibeverse/shared-types";
+import NavBar from "@/components/layout/NavBar";
 
 const MOODS: MoodType[] = [
   "tired", "angry", "motivated", "heartbroken",
@@ -34,7 +34,6 @@ type RoomItem = {
 };
 
 export default function DashboardPage() {
-  const { data: session } = useSession();
   const router = useRouter();
   const { currentMood, onboardingComplete, energyLevel } = useMoodStore();
   const [activeMood, setActiveMood] = useState<MoodType | null>(currentMood);
@@ -82,21 +81,7 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-dark-950 text-white">
       {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 border-b border-white/5 bg-dark-950/80 backdrop-blur-lg">
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-xl">
-            <span className="text-white">Vibe</span>
-            <span style={{ background: "linear-gradient(135deg, #8B5CF6, #EC4899)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Verse</span>
-          </span>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link href="/rooms" className="text-white/60 hover:text-white text-sm transition-colors">Rooms</Link>
-          <Link href="/analytics" className="text-white/60 hover:text-white text-sm transition-colors">Analytics</Link>
-          <div className="w-8 h-8 rounded-full bg-brand-violet/30 border border-brand-violet/50 flex items-center justify-center text-sm font-bold">
-            {session?.user?.name?.[0] ?? "V"}
-          </div>
-        </div>
-      </nav>
+      <NavBar />
 
       <div className="pt-24 px-6 max-w-5xl mx-auto pb-20">
         {/* Greeting */}

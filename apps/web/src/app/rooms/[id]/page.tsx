@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import { io, Socket } from "socket.io-client";
 import { useRoomStore } from "@/store/room-store";
-import { useMoodStore } from "@/store/mood-store";
 import { MOOD_LABELS, ROOM_TYPE_LABELS } from "@vibeverse/ui";
 import type { ChatMessage, MoodType, RoomType } from "@vibeverse/shared-types";
 
@@ -29,12 +28,9 @@ const REACTION_EMOJIS = ["💙", "🫂", "🔥", "💔", "😂", "👏", "🌙",
 
 export default function RoomPage() {
   const params = useParams();
-  const router = useRouter();
   const roomId = params.id as string;
 
-  const { addMessage, clearRoom } = useRoomStore();
-  const currentMood = useMoodStore((s) => s.currentMood);
-
+  const { clearRoom } = useRoomStore();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState("");
   const [isMuted, setIsMuted] = useState(true);

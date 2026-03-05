@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
   LineChart, Line, XAxis, YAxis, ResponsiveContainer,
@@ -11,6 +10,7 @@ import {
 import { MOOD_LABELS } from "@vibeverse/ui";
 import type { MoodType } from "@vibeverse/shared-types";
 import { getUserAnalytics } from "@/lib/api-client";
+import NavBar from "@/components/layout/NavBar";
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
@@ -112,15 +112,7 @@ export default function AnalyticsPage() {
   return (
     <div className="min-h-screen bg-dark-950 text-white">
       {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 border-b border-white/5 bg-dark-950/80 backdrop-blur-lg">
-        <Link href="/dashboard" className="font-bold text-xl">
-          <span className="text-white">Vibe</span>
-          <span style={{ background: "linear-gradient(135deg, #8B5CF6, #EC4899)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Verse</span>
-        </Link>
-        <Link href="/dashboard" className="text-sm text-white/40 hover:text-white transition-colors">
-          ← Dashboard
-        </Link>
-      </nav>
+      <NavBar backHref="/dashboard" backLabel="Dashboard" />
 
       <div className="pt-24 px-6 max-w-4xl mx-auto pb-20">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-10">
