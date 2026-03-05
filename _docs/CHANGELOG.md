@@ -257,6 +257,24 @@ root `.env` loading done in `next.config.js`.
 
 ---
 
+## [0.4.1] — 2026-03-06
+
+### Test Fix — Analytics Mock Isolation
+
+**Problem:** `tests/integration/analytics.integration.test.ts` — the test case
+`"returns sessionCompletionRate = 0 when totalSessions is 0"` was receiving `80` instead of `0`.
+
+**Root cause:** The inner `beforeEach` queued `mockResolvedValueOnce(4).mockResolvedValueOnce(5)`
+on `mockPrismaMoodSession.count`. The test then appended two more `mockResolvedValueOnce(0)` calls —
+but `jest.clearAllMocks()` (the outer `beforeEach`) does **not** drain the `Once` queue, only
+resets call counts. The route consumed the first two queued values (4 and 5), ignoring the zeros.
+
+**Fix:** Added `mockPrismaMoodSession.count.mockReset()` at the start of that specific test to
+drain the queue before setting the zero-state values. All other tests continue to use the values
+set by the inner `beforeEach` without interference.
+
+---
+
 *Next: Spotify/YouTube embed integration, Redis Socket.io adapter, achievement unlock triggers, admin moderation dashboard*
 
 ---

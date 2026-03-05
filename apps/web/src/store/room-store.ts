@@ -38,7 +38,7 @@ export const useRoomStore = create<RoomState>()((set) => ({
     })),
   addMessage: (message) =>
     set((state) => ({
-      messages: [...state.messages.slice(-200), message], // keep last 200
+      messages: [...state.messages.slice(-199), message], // keep last 200
     })),
   setConnected: (isConnected) => set({ isConnected }),
   setMuted: (isMuted) => set({ isMuted }),

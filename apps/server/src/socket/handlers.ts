@@ -98,7 +98,7 @@ export function registerSocketHandlers(io: Server) {
             content,
             isAnonymous: true,
             moderationScore: modResult.riskScore,
-            flagged: modResult.action === "flag",
+            flagged: false,
             createdAt: new Date(),
           };
 

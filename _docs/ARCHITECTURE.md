@@ -18,6 +18,8 @@
 9. [Color System](#color-system)
 10. [Scaling Strategy](#scaling-strategy)
 11. [Environment Setup](#environment-setup)
+12. [Testing](#testing)
+13. [CI/CD](#cicd)
 
 ---
 
@@ -444,5 +446,127 @@ GEMINI_API_KEY=...          # optional, if using gemini
 
 ---
 
+## Testing
+
+The full test suite lives in `tests/` at the monorepo root and is organised as four Jest projects.
+
+### Test Projects
+
+| Project | Pattern | Environment | Timeout |
+|---------|---------|-------------|---------|
+| `packages` | `tests/packages/**` | node | 5s |
+| `server` | `tests/server/**` | node | 5s |
+| `web` | `tests/web/**` | jsdom | 5s |
+| `integration` | `tests/integration/**` | node | 30s |
+
+### Running Tests
+
+```bash
+npm test                      # all 4 projects (from root)
+npm run test:packages         # packages only
+npm run test:server           # server only
+npm run test:web              # web only
+npm run test:integration      # integration only
+npm run test:coverage         # all with coverage report
+npm run test:watch            # watch mode
+```
+
+### Test Structure
+
+```
+tests/
+├── tsconfig.json                        # shared TS config (CommonJS, Node resolution, path aliases)
+├── packages/
+│   ├── shared-types.test.ts             # type shape + enum contracts
+│   ├── mood-colors.test.ts              # MOOD_COLORS map completeness
+│   ├── mood-labels.test.ts              # MOOD_LABELS + ROOM_TYPE_LABELS
+│   └── ai-prompts.test.ts               # all 5 prompt builders
+├── server/
+│   ├── middleware/
+│   │   ├── auth.test.ts                 # requireAuth / optionalAuth (JWT scenarios)
+│   │   ├── error-handler.test.ts        # AppError class + errorHandler middleware
+│   │   └── socket-rate-limit.test.ts    # rate limiter with fake timers
+│   ├── services/
+│   │   └── ai.service.test.ts           # all 5 AI pipelines (mocked ai-client)
+│   ├── routes/
+│   │   ├── rooms.test.ts
+│   │   ├── sessions.test.ts
+│   │   ├── analytics.test.ts
+│   │   ├── users.test.ts
+│   │   ├── moderation.test.ts
+│   │   └── livekit.test.ts
+│   └── socket/
+│       └── handlers.test.ts             # Socket.io event handlers (mock socket/io)
+├── web/
+│   ├── stores/
+│   │   ├── mood-store.test.ts
+│   │   ├── user-store.test.ts
+│   │   └── room-store.test.ts           # includes 200-message cap test
+│   ├── lib/
+│   │   └── api-client.test.ts           # all 10 API client functions (mocked fetch)
+│   └── auth/
+│       └── nextauth.test.ts             # authOptions callbacks
+└── integration/
+    ├── rooms.integration.test.ts        # full rooms API lifecycle (Prisma mocked)
+    ├── sessions.integration.test.ts     # sessions API lifecycle (Prisma + AI mocked)
+    └── analytics.integration.test.ts   # analytics API (Prisma mocked)
+```
+
+### Key Design Decisions
+
+- **No real I/O in any test.** Prisma, the AI client, and LiveKit are all mocked via `jest.mock()`.
+- **Integration tests** use a real Express app assembled in-process with `supertest` — routes, middleware, and error handler are all exercised end-to-end, only the database layer is mocked.
+- **`ts-jest`** is used as the transformer for all TypeScript test files. No `ts-node` dependency is required at the root.
+- **`jest.config.js`** (CommonJS) is used instead of `jest.config.ts` to avoid needing `ts-node` at the root level.
+- **Mock isolation:** tests that override `mockResolvedValueOnce` queues set inside a shared `beforeEach` must call `mockReset()` on the relevant mock before setting new values to avoid queue contamination.
+
+---
+
+## CI/CD
+
+Two GitHub Actions workflows handle automated quality gates.
+
+### `ci.yml` — Main CI (push / PR on any branch)
+
+```
+install
+  └── type-check (server + web tsc --noEmit)
+  └── lint (eslint)
+  └── test (matrix: packages | server | web | integration)
+       └── build (turbo build)
+```
+
+- All steps run on `ubuntu-latest`, Node 20.
+- Test matrix uses `fail-fast: false` so all 4 projects report independently.
+- Coverage artifacts uploaded for `server` and `packages` (7-day retention).
+- Minimal env stubs injected for CI — all tests are fully mocked, no real secrets needed.
+
+### `pr-checks.yml` — PR Quality Gate
+
+- Skips draft PRs.
+- Changed-file detection via `dorny/paths-filter` — only reruns affected project tests.
+- All 4 test projects run with `--coverage`.
+- Coverage artifacts uploaded per PR (14-day retention).
+- A `pr-ready` summary job acts as a single required status check for branch protection rules.
+
+### Required Secrets (CI)
+
+No real secrets are required for tests. The following stubs are injected as `env:` in the workflow:
+
+```
+NEXTAUTH_SECRET=test-secret
+JWT_SECRET=test-secret
+DATABASE_URL=postgresql://test:test@localhost/test
+AI_PROVIDER=openai
+OPENAI_API_KEY=sk-test
+LIVEKIT_API_KEY=test
+LIVEKIT_API_SECRET=test
+LIVEKIT_WS_URL=ws://localhost:7880
+```
+
+See `_docs/CI_CD.md` for full workflow documentation.
+
+---
+
 *Last updated: 2026-03-06*
-*Version: 0.3.0 — Auth Hardening, Real Data Wiring & User Layer*
+*Version: 0.4.1 — Test Fix (analytics mock isolation)*

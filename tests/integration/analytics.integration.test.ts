@@ -151,9 +151,10 @@ describe("Analytics API — integration", () => {
     });
 
     it("returns sessionCompletionRate = 0 when totalSessions is 0", async () => {
+      mockPrismaMoodSession.count.mockReset();
       mockPrismaMoodSession.count
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(0);
+        .mockResolvedValueOnce(0) // completed
+        .mockResolvedValueOnce(0); // total
 
       const res = await request(app).get("/api/analytics/user/user-abc");
 

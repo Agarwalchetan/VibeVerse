@@ -197,6 +197,7 @@ export interface RoomSummaryInput {
   messages: ChatMessage[];
   duration: number; // minutes
   mood: MoodType;
+  participantCount?: number;
 }
 
 export interface RoomSummaryOutput {
