@@ -1,3 +1,4 @@
+import { ZodError, ZodIssueCode } from "zod";
 import { AppError, errorHandler } from "../../../apps/server/src/middleware/error-handler";
 import type { Request, Response, NextFunction } from "express";
 
@@ -81,5 +82,25 @@ describe("errorHandler middleware", () => {
     errorHandler(err, req, res, jest.fn());
 
     expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  it("should return 400 and validation error details for ZodError", () => {
+    const { req, res } = createMocks();
+    const zodErr = new ZodError([
+      {
+        code: ZodIssueCode.invalid_type,
+        expected: "string",
+        received: "number",
+        path: ["username"],
+        message: "Expected string, received number",
+      },
+    ]);
+    errorHandler(zodErr, req, res, jest.fn());
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Validation error",
+      details: zodErr.errors,
+    });
   });
 });
