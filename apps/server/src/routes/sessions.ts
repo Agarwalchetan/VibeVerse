@@ -2,6 +2,9 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { generateMoodSession } from "../services/ai.service";
+import { requireAuth } from "../middleware/auth";
+import type { AuthRequest } from "../middleware/auth";
+import { AppError } from "../middleware/error-handler";
 
 export const sessionRouter = Router();
 
@@ -75,9 +78,13 @@ sessionRouter.post("/", async (req, res, next) => {
   }
 });
 
-// GET /api/sessions/:userId — get user's session history
-sessionRouter.get("/user/:userId", async (req, res, next) => {
+// GET /api/sessions/user/:userId — get user's session history
+sessionRouter.get("/user/:userId", requireAuth, async (req: AuthRequest, res, next) => {
   try {
+    if (req.userId !== req.params.userId) {
+      throw new AppError("Unauthorized access to user sessions", 403);
+    }
+
     const sessions = await prisma.moodSession.findMany({
       where: { userId: req.params.userId },
       orderBy: { createdAt: "desc" },
