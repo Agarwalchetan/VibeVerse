@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { generateMoodSession } from "../services/ai.service";
+import { requireAuth, AuthRequest } from "../middleware/auth";
 
 export const sessionRouter = Router();
 
@@ -91,8 +92,25 @@ sessionRouter.get("/user/:userId", async (req, res, next) => {
 });
 
 // PATCH /api/sessions/:id/complete
-sessionRouter.patch("/:id/complete", async (req, res, next) => {
+sessionRouter.patch("/:id/complete", requireAuth, async (req: AuthRequest, res, next): Promise<void> => {
   try {
+    // 1. Fetch the session to verify ownership
+    const existingSession = await prisma.moodSession.findUnique({
+      where: { id: req.params.id },
+      select: { userId: true },
+    });
+
+    if (!existingSession) {
+      res.status(404).json({ error: "Session not found" });
+      return;
+    }
+
+    if (existingSession.userId !== req.userId) {
+      res.status(403).json({ error: "Unauthorized: You do not own this session" });
+      return;
+    }
+
+    // 2. Update session
     const session = await prisma.moodSession.update({
       where: { id: req.params.id },
       data: { completed: true, completedAt: new Date() },
@@ -100,7 +118,7 @@ sessionRouter.patch("/:id/complete", async (req, res, next) => {
 
     // Grant XP
     await prisma.profile.updateMany({
-      where: { userId: session.userId },
+      where: { userId: req.userId },
       data: { xp: { increment: 25 } },
     });
 

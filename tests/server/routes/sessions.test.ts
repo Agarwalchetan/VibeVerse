@@ -15,6 +15,7 @@ jest.mock("../../../apps/server/src/lib/prisma", () => ({
       create: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
+      findUnique: jest.fn(),
     },
     profile: {
       updateMany: jest.fn(),
@@ -45,11 +46,14 @@ jest.mock("../../../apps/server/src/services/ai.service", () => ({
 // ─── SETUP ───────────────────────────────────────────────────────────────────
 
 import { prisma } from "../../../apps/server/src/lib/prisma";
+import jwt from "jsonwebtoken";
 
 const app = express();
 app.use(express.json());
 app.use("/api/sessions", sessionRouter);
 app.use(errorHandler);
+
+const token = jwt.sign({ userId: "user-1" }, process.env.NEXTAUTH_SECRET || "test-secret");
 
 const mockPrisma = prisma as jest.Mocked<typeof prisma>;
 
@@ -178,15 +182,50 @@ describe("GET /api/sessions/user/:userId", () => {
 // ─── PATCH /api/sessions/:id/complete ────────────────────────────────────────
 
 describe("PATCH /api/sessions/:id/complete", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    process.env.NEXTAUTH_SECRET = "test-secret";
+    jest.clearAllMocks();
+  });
+
+  it("should return 401 if unauthenticated", async () => {
+    const res = await request(app).patch("/api/sessions/session-1/complete");
+    expect(res.status).toBe(401);
+  });
+
+  it("should return 404 if session not found", async () => {
+    (mockPrisma.moodSession.findUnique as jest.Mock).mockResolvedValue(null);
+
+    const res = await request(app)
+      .patch("/api/sessions/session-1/complete")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(404);
+  });
+
+  it("should return 403 if user does not own session", async () => {
+    (mockPrisma.moodSession.findUnique as jest.Mock).mockResolvedValue({
+      userId: "different-user",
+    });
+
+    const res = await request(app)
+      .patch("/api/sessions/session-1/complete")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(403);
+  });
 
   it("should return 200 with updated session", async () => {
+    (mockPrisma.moodSession.findUnique as jest.Mock).mockResolvedValue({
+      userId: "user-1",
+    });
     (mockPrisma.moodSession.update as jest.Mock).mockResolvedValue(
       makeSession({ completed: true, completedAt: new Date().toISOString() })
     );
     (mockPrisma.profile.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
 
-    const res = await request(app).patch("/api/sessions/session-1/complete");
+    const res = await request(app)
+      .patch("/api/sessions/session-1/complete")
+      .set("Authorization", `Bearer ${token}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty("session");
@@ -194,12 +233,17 @@ describe("PATCH /api/sessions/:id/complete", () => {
   });
 
   it("should grant XP to the user's profile", async () => {
+    (mockPrisma.moodSession.findUnique as jest.Mock).mockResolvedValue({
+      userId: "user-1",
+    });
     (mockPrisma.moodSession.update as jest.Mock).mockResolvedValue(
       makeSession({ userId: "user-1", completed: true })
     );
     (mockPrisma.profile.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
 
-    await request(app).patch("/api/sessions/session-1/complete");
+    await request(app)
+      .patch("/api/sessions/session-1/complete")
+      .set("Authorization", `Bearer ${token}`);
 
     expect(mockPrisma.profile.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
