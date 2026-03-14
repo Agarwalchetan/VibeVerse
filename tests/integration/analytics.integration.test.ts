@@ -45,9 +45,17 @@ jest.mock("../../apps/server/src/lib/prisma", () => ({
 
 // ── Build minimal Express app ─────────────────────────────────────────────────
 import express from "express";
+import jwt from "jsonwebtoken";
 import { analyticsRouter } from "../../apps/server/src/routes/analytics";
 import { errorHandler } from "../../apps/server/src/middleware/error-handler";
 import request from "supertest";
+
+const TEST_SECRET = "integration-test-secret";
+process.env.NEXTAUTH_SECRET = TEST_SECRET;
+
+function makeAuthHeader(userId: string): string {
+  return `Bearer ${jwt.sign({ sub: userId }, TEST_SECRET, { expiresIn: "1h" })}`;
+}
 
 const app = express();
 app.use(express.json());
@@ -83,7 +91,9 @@ describe("Analytics API — integration", () => {
     });
 
     it("returns 200 with full analytics payload", async () => {
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({
@@ -99,7 +109,9 @@ describe("Analytics API — integration", () => {
     });
 
     it("moodTrend maps history to { date, mood, energyLevel }", async () => {
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       const trend = res.body.moodTrend;
       expect(trend[0]).toMatchObject({ date: "2026-01-01", mood: "calm", energyLevel: 3 });
@@ -107,32 +119,42 @@ describe("Analytics API — integration", () => {
     });
 
     it("identifies the most frequent mood correctly", async () => {
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       // calm appears twice vs anxious once — most frequent is calm
       expect(res.body.mostFrequentMood).toBe("calm");
     });
 
     it("calculates sessionCompletionRate as percentage (4/5 = 80)", async () => {
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.body.sessionCompletionRate).toBe(80);
     });
 
     it("returns totalSessions = 5", async () => {
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.body.totalSessions).toBe(5);
     });
 
     it("returns totalRoomsJoined = 7", async () => {
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.body.totalRoomsJoined).toBe(7);
     });
 
     it("returns profile stats (xp, level, currentStreak)", async () => {
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.body.xp).toBe(250);
       expect(res.body.level).toBe(2);
@@ -142,7 +164,9 @@ describe("Analytics API — integration", () => {
     it("returns zero-state defaults when profile is null", async () => {
       mockPrismaProfile.findUnique.mockResolvedValue(null);
 
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.status).toBe(200);
       expect(res.body.xp).toBe(0);
@@ -156,7 +180,9 @@ describe("Analytics API — integration", () => {
         .mockResolvedValueOnce(0) // completed
         .mockResolvedValueOnce(0); // total
 
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.body.sessionCompletionRate).toBe(0);
     });
@@ -167,7 +193,9 @@ describe("Analytics API — integration", () => {
         .mockResolvedValueOnce(0)
         .mockResolvedValueOnce(0);
 
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.body.mostFrequentMood).toBe("calm");
     });
@@ -178,7 +206,9 @@ describe("Analytics API — integration", () => {
         .mockResolvedValueOnce(0)
         .mockResolvedValueOnce(0);
 
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.body.moodTrend).toEqual([]);
     });
@@ -186,13 +216,17 @@ describe("Analytics API — integration", () => {
     it("returns 500 on prisma error", async () => {
       mockPrismaMoodHistory.findMany.mockRejectedValue(new Error("DB failure"));
 
-      const res = await request(app).get("/api/analytics/user/user-abc");
+      const res = await request(app)
+        .get("/api/analytics/user/user-abc")
+        .set("Authorization", makeAuthHeader("user-abc"));
 
       expect(res.status).toBe(500);
     });
 
     it("queries moodHistory for the correct userId", async () => {
-      await request(app).get("/api/analytics/user/user-xyz");
+      await request(app)
+        .get("/api/analytics/user/user-xyz")
+        .set("Authorization", makeAuthHeader("user-xyz"));
 
       expect(mockPrismaMoodHistory.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { userId: "user-xyz" } })
