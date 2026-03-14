@@ -26,6 +26,7 @@ const mockPrismaSession = {
   create: jest.fn(),
   findMany: jest.fn(),
   update: jest.fn(),
+  findUnique: jest.fn(),
 };
 
 const mockPrismaHistory = {
@@ -63,11 +64,16 @@ import express from "express";
 import { sessionRouter } from "../../apps/server/src/routes/sessions";
 import { errorHandler } from "../../apps/server/src/middleware/error-handler";
 import request from "supertest";
+import jwt from "jsonwebtoken";
 
 const app = express();
 app.use(express.json());
 app.use("/api/sessions", sessionRouter);
 app.use(errorHandler);
+
+const mockUserId = "user-abc";
+process.env.NEXTAUTH_SECRET = "test-secret";
+const token = jwt.sign({ userId: mockUserId }, process.env.NEXTAUTH_SECRET);
 
 // ══════════════════════════════════════════════════════════════════════════════
 describe("Sessions API — integration", () => {
@@ -78,6 +84,7 @@ describe("Sessions API — integration", () => {
     mockPrismaHistory.create.mockResolvedValue({});
     mockPrismaSession.create.mockResolvedValue(mockSession);
     mockPrismaSession.findMany.mockResolvedValue([mockSession]);
+    mockPrismaSession.findUnique.mockResolvedValue(mockSession);
     mockPrismaSession.update.mockResolvedValue({ ...mockSession, completed: true });
     mockPrismaProfile.updateMany.mockResolvedValue({ count: 1 });
   });
@@ -219,15 +226,47 @@ describe("Sessions API — integration", () => {
 
   // ── PATCH /api/sessions/:id/complete ────────────────────────────────────────
   describe("PATCH /api/sessions/:id/complete", () => {
-    it("returns 200 with the completed session", async () => {
+    it("returns 401 if unauthenticated", async () => {
       const res = await request(app).patch("/api/sessions/session-001/complete");
+      expect(res.status).toBe(401);
+    });
+
+    it("returns 404 if session not found", async () => {
+      mockPrismaSession.findUnique.mockResolvedValue(null);
+
+      const res = await request(app)
+        .patch("/api/sessions/session-001/complete")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(res.status).toBe(404);
+    });
+
+    it("returns 403 if user does not own session", async () => {
+      mockPrismaSession.findUnique.mockResolvedValue({
+        ...mockSession,
+        userId: "different-user",
+      });
+
+      const res = await request(app)
+        .patch("/api/sessions/session-001/complete")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(res.status).toBe(403);
+    });
+
+    it("returns 200 with the completed session", async () => {
+      const res = await request(app)
+        .patch("/api/sessions/session-001/complete")
+        .set("Authorization", `Bearer ${token}`);
 
       expect(res.status).toBe(200);
       expect(res.body.session.completed).toBe(true);
     });
 
     it("calls prisma.moodSession.update with completed:true and a completedAt date", async () => {
-      await request(app).patch("/api/sessions/session-001/complete");
+      await request(app)
+        .patch("/api/sessions/session-001/complete")
+        .set("Authorization", `Bearer ${token}`);
 
       expect(mockPrismaSession.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -241,10 +280,13 @@ describe("Sessions API — integration", () => {
     });
 
     it("increments the user XP by 25", async () => {
-      await request(app).patch("/api/sessions/session-001/complete");
+      await request(app)
+        .patch("/api/sessions/session-001/complete")
+        .set("Authorization", `Bearer ${token}`);
 
       expect(mockPrismaProfile.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { userId: mockUserId },
           data: { xp: { increment: 25 } },
         })
       );
@@ -253,7 +295,9 @@ describe("Sessions API — integration", () => {
     it("returns 500 on prisma error", async () => {
       mockPrismaSession.update.mockRejectedValue(new Error("DB failure"));
 
-      const res = await request(app).patch("/api/sessions/session-001/complete");
+      const res = await request(app)
+        .patch("/api/sessions/session-001/complete")
+        .set("Authorization", `Bearer ${token}`);
 
       expect(res.status).toBe(500);
     });
