@@ -200,6 +200,17 @@ jobs:
             packages/*/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
 
+      - name: Prepare environment file for Prisma
+        run: |
+          if [ -f .env.example ]; then
+            cp .env.example .env
+          else
+            cat << 'EOF' > .env
+          DATABASE_URL=postgresql://placeholder:placeholder@localhost/placeholder
+          DIRECT_URL=postgresql://placeholder:placeholder@localhost/placeholder
+          EOF
+          fi
+
       - name: Generate Prisma Client
         run: npm run db:generate
 
