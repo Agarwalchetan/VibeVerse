@@ -72,8 +72,7 @@ app.use("/api/sessions", sessionRouter);
 app.use(errorHandler);
 
 const mockUserId = "user-abc";
-process.env.NEXTAUTH_SECRET = "test-secret";
-const token = jwt.sign({ userId: mockUserId }, process.env.NEXTAUTH_SECRET);
+const token = jwt.sign({ userId: mockUserId }, process.env.NEXTAUTH_SECRET || "test-secret-for-ci");
 
 // ══════════════════════════════════════════════════════════════════════════════
 describe("Sessions API — integration", () => {

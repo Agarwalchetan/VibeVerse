@@ -183,7 +183,6 @@ describe("GET /api/sessions/user/:userId", () => {
 
 describe("PATCH /api/sessions/:id/complete", () => {
   beforeEach(() => {
-    process.env.NEXTAUTH_SECRET = "test-secret";
     jest.clearAllMocks();
   });
 
