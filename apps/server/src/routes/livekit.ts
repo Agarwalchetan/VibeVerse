@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { createLiveKitToken } from "../lib/livekit";
+import { requireAuth, type AuthRequest } from "../middleware/auth";
 
 export const livekitRouter = Router();
 
@@ -11,7 +12,7 @@ const tokenSchema = z.object({
   canPublish: z.boolean().optional(),
 });
 
-livekitRouter.post("/token", async (req, res, next) => {
+livekitRouter.post("/token", requireAuth, async (req: AuthRequest, res, next) => {
   try {
     const data = tokenSchema.parse(req.body);
     const token = await createLiveKitToken(

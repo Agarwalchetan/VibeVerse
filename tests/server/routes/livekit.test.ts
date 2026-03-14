@@ -5,6 +5,13 @@ import { errorHandler } from "../../../apps/server/src/middleware/error-handler"
 
 // ─── MOCKS ───────────────────────────────────────────────────────────────────
 
+jest.mock("../../../apps/server/src/middleware/auth", () => ({
+  requireAuth: jest.fn((req, res, next) => {
+    req.userId = "test-user-id";
+    next();
+  }),
+}));
+
 jest.mock("../../../apps/server/src/lib/livekit", () => ({
   createLiveKitToken: jest.fn(),
 }));
