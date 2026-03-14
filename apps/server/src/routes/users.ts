@@ -88,7 +88,7 @@ userRouter.post(
       // Log initial mood history
       await prisma.moodHistory.create({
         data: {
-          userId: req.userId!,
+          userId: req.userId as string,
           mood: data.initialMood as any,
           energyLevel: data.energyLevel,
           timeOfDay: getTimeOfDay(),
