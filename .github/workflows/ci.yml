@@ -176,6 +176,9 @@ jobs:
             packages/*/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
 
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
       - name: Build all workspaces
         run: npm run build
         env:
