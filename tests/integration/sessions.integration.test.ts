@@ -191,8 +191,29 @@ describe("Sessions API — integration", () => {
 
   // ── GET /api/sessions/user/:userId ──────────────────────────────────────────
   describe("GET /api/sessions/user/:userId", () => {
-    it("returns 200 with session list", async () => {
+    let validToken: string;
+
+    beforeAll(() => {
+      process.env.NEXTAUTH_SECRET = "test-secret";
+      validToken = require("jsonwebtoken").sign({ userId: "user-abc" }, "test-secret");
+    });
+
+    it("returns 401 without auth token", async () => {
       const res = await request(app).get("/api/sessions/user/user-abc");
+      expect(res.status).toBe(401);
+    });
+
+    it("returns 403 if user requests sessions for another userId", async () => {
+      const res = await request(app)
+        .get("/api/sessions/user/user-def")
+        .set("Authorization", `Bearer ${validToken}`);
+      expect(res.status).toBe(403);
+    });
+
+    it("returns 200 with session list", async () => {
+      const res = await request(app)
+        .get("/api/sessions/user/user-abc")
+        .set("Authorization", `Bearer ${validToken}`);
 
       expect(res.status).toBe(200);
       expect(res.body.sessions).toHaveLength(1);
@@ -202,7 +223,9 @@ describe("Sessions API — integration", () => {
     it("returns empty array when user has no sessions", async () => {
       mockPrismaSession.findMany.mockResolvedValue([]);
 
-      const res = await request(app).get("/api/sessions/user/user-abc");
+      const res = await request(app)
+        .get("/api/sessions/user/user-abc")
+        .set("Authorization", `Bearer ${validToken}`);
 
       expect(res.status).toBe(200);
       expect(res.body.sessions).toEqual([]);
@@ -211,7 +234,9 @@ describe("Sessions API — integration", () => {
     it("returns 500 on prisma error", async () => {
       mockPrismaSession.findMany.mockRejectedValue(new Error("DB failure"));
 
-      const res = await request(app).get("/api/sessions/user/user-abc");
+      const res = await request(app)
+        .get("/api/sessions/user/user-abc")
+        .set("Authorization", `Bearer ${validToken}`);
 
       expect(res.status).toBe(500);
     });

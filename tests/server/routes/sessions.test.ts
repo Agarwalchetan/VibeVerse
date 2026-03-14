@@ -1,7 +1,15 @@
 import request from "supertest";
 import express from "express";
+import jwt from "jsonwebtoken";
 import { sessionRouter } from "../../../apps/server/src/routes/sessions";
 import { errorHandler } from "../../../apps/server/src/middleware/error-handler";
+
+const SECRET = "test-secret";
+process.env.NEXTAUTH_SECRET = SECRET;
+
+function makeToken(userId: string): string {
+  return jwt.sign({ sub: userId }, SECRET, { expiresIn: "1h" });
+}
 
 // ─── MOCKS ───────────────────────────────────────────────────────────────────
 
@@ -152,13 +160,30 @@ describe("POST /api/sessions", () => {
 describe("GET /api/sessions/user/:userId", () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it("should return 401 without auth token", async () => {
+    const res = await request(app).get("/api/sessions/user/user-1");
+    expect(res.status).toBe(401);
+  });
+
+  it("should return 403 if user requests sessions for another userId", async () => {
+    const token = makeToken("user-1");
+    const res = await request(app)
+      .get("/api/sessions/user/user-2")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(403);
+  });
+
   it("should return 200 with user sessions", async () => {
     (mockPrisma.moodSession.findMany as jest.Mock).mockResolvedValue([
       makeSession(),
       makeSession({ id: "session-2" }),
     ]);
 
-    const res = await request(app).get("/api/sessions/user/user-1");
+    const token = makeToken("user-1");
+    const res = await request(app)
+      .get("/api/sessions/user/user-1")
+      .set("Authorization", `Bearer ${token}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty("sessions");
@@ -168,7 +193,10 @@ describe("GET /api/sessions/user/:userId", () => {
   it("should return empty array when user has no sessions", async () => {
     (mockPrisma.moodSession.findMany as jest.Mock).mockResolvedValue([]);
 
-    const res = await request(app).get("/api/sessions/user/user-no-sessions");
+    const token = makeToken("user-no-sessions");
+    const res = await request(app)
+      .get("/api/sessions/user/user-no-sessions")
+      .set("Authorization", `Bearer ${token}`);
 
     expect(res.status).toBe(200);
     expect(res.body.sessions).toEqual([]);
