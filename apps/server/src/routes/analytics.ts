@@ -7,7 +7,7 @@ analyticsRouter.get("/user/:userId", async (req, res, next) => {
   try {
     const userId = req.params.userId;
 
-    const [moodHistory, profile, roomStats] = await Promise.all([
+    const [moodHistory, profile, roomStats, completedCount, totalCount] = await Promise.all([
       prisma.moodHistory.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
@@ -19,12 +19,11 @@ analyticsRouter.get("/user/:userId", async (req, res, next) => {
         select: { xp: true, level: true, currentStreak: true },
       }),
       prisma.roomParticipant.count({ where: { userId } }),
+      prisma.moodSession.count({
+        where: { userId, completed: true },
+      }),
+      prisma.moodSession.count({ where: { userId } }),
     ]);
-
-    const completedCount = await prisma.moodSession.count({
-      where: { userId, completed: true },
-    });
-    const totalCount = await prisma.moodSession.count({ where: { userId } });
 
     // Most frequent mood
     const moodFreq: Record<string, number> = {};
