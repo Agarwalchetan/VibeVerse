@@ -5,8 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { io, Socket } from "socket.io-client";
+import { Video, VideoOff } from "lucide-react";
 import { useRoomStore } from "@/store/room-store";
 import { MOOD_LABELS, ROOM_TYPE_LABELS } from "@vibeverse/ui";
+import { VideoRoom } from "@/components/rooms/VideoRoom";
 import type { ChatMessage, MoodType, RoomType } from "@vibeverse/shared-types";
 
 const MOCK_ROOM = {
@@ -42,6 +44,8 @@ export default function RoomPage() {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [moderationWarning, setModerationWarning] = useState<string | null>(null);
+  const [showVideo, setShowVideo] = useState(false);
+  const [userId] = useState(() => `user_${Math.random().toString(36).substring(2, 10)}`);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -163,7 +167,18 @@ export default function RoomPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowVideo(!showVideo)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              showVideo
+                ? "bg-brand-violet text-white"
+                : "bg-white/5 text-white/50 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {showVideo ? <VideoOff className="w-3.5 h-3.5" /> : <Video className="w-3.5 h-3.5" />}
+            {showVideo ? "Hide Video" : "Join Video"}
+          </button>
           {isConnected ? (
             <span className="text-xs text-green-500/70">Live</span>
           ) : (
@@ -180,6 +195,29 @@ export default function RoomPage() {
         <span className="text-white/30 mr-2">AI Host:</span>
         <span className="text-white/70 italic">{aiMessages[aiMessages.length - 1]}</span>
       </div>
+
+      {/* Video Panel */}
+      <AnimatePresence>
+        {showVideo && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="border-b border-white/5 overflow-hidden"
+          >
+            <div className="h-[300px] p-4">
+              <VideoRoom
+                roomId={roomId}
+                userId={userId}
+                displayName={displayName}
+                accentColor={getMoodColor(MOCK_ROOM.moodTag)}
+                onLeaveVideo={() => setShowVideo(false)}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Floating reactions */}
       <div className="fixed inset-0 pointer-events-none z-40">
