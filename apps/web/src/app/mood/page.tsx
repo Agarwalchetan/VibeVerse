@@ -4,10 +4,23 @@ import { useEffect, useState, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { z } from "zod";
 import { useMoodStore } from "@/store/mood-store";
 import { MOOD_LABELS } from "@vibeverse/ui";
 import { generateSession, completeSession as apiCompleteSession } from "@/lib/api-client";
 import type { MoodType } from "@vibeverse/shared-types";
+
+// ─── Search param validation ──────────────────────────────────────────────────
+
+const VALID_MOODS = [
+  "tired", "angry", "motivated", "heartbroken",
+  "bored", "lonely", "happy", "anxious", "calm", "excited",
+] as const;
+
+const searchParamsSchema = z.object({
+  mood: z.enum(VALID_MOODS).default("calm"),
+  energy: z.coerce.number().int().min(1).max(5).default(3),
+});
 
 interface SessionData {
   id: string;
@@ -33,8 +46,13 @@ interface SessionData {
 function MoodSessionContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const mood = (searchParams.get("mood") ?? "calm") as MoodType;
-  const energy = parseInt(searchParams.get("energy") ?? "3");
+
+  // Validate and sanitize search params; fall back to safe defaults on invalid input
+  const parsed = searchParamsSchema.safeParse({
+    mood: searchParams.get("mood") ?? undefined,
+    energy: searchParams.get("energy") ?? undefined,
+  });
+  const { mood, energy } = parsed.success ? parsed.data : { mood: "calm" as MoodType, energy: 3 };
 
   const { data: authSession } = useSession();
   const setSessionId = useMoodStore((s) => s.setSessionId);

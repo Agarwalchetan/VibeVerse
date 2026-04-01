@@ -2,6 +2,9 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { generateMoodSession } from "../services/ai.service";
+import { requireAuth } from "../middleware/auth";
+import type { AuthRequest } from "../middleware/auth";
+import { AppError } from "../middleware/error-handler";
 
 export const sessionRouter = Router();
 
@@ -16,9 +19,14 @@ const createSessionSchema = z.object({
   musicPreferences: z.array(z.string()).optional(),
 });
 
-sessionRouter.post("/", async (req, res, next) => {
+sessionRouter.post("/", requireAuth, async (req: AuthRequest, res, next) => {
   try {
     const data = createSessionSchema.parse(req.body);
+
+    // Authenticated user may only create sessions for themselves
+    if (req.userId !== data.userId) {
+      return next(new AppError("Forbidden", 403));
+    }
 
     // Get recent mood history for personalization
     const recentHistory = await prisma.moodHistory.findMany({
@@ -76,8 +84,13 @@ sessionRouter.post("/", async (req, res, next) => {
 });
 
 // GET /api/sessions/:userId — get user's session history
-sessionRouter.get("/user/:userId", async (req, res, next) => {
+sessionRouter.get("/user/:userId", requireAuth, async (req: AuthRequest, res, next) => {
   try {
+    // Users may only access their own session history
+    if (req.userId !== req.params.userId) {
+      return next(new AppError("Forbidden", 403));
+    }
+
     const sessions = await prisma.moodSession.findMany({
       where: { userId: req.params.userId },
       orderBy: { createdAt: "desc" },
@@ -91,8 +104,22 @@ sessionRouter.get("/user/:userId", async (req, res, next) => {
 });
 
 // PATCH /api/sessions/:id/complete
-sessionRouter.patch("/:id/complete", async (req, res, next) => {
+sessionRouter.patch("/:id/complete", requireAuth, async (req: AuthRequest, res, next) => {
   try {
+    // Verify the session belongs to the authenticated user before marking complete
+    const existing = await prisma.moodSession.findUnique({
+      where: { id: req.params.id },
+      select: { userId: true },
+    });
+
+    if (!existing) {
+      return next(new AppError("Session not found", 404));
+    }
+
+    if (existing.userId !== req.userId) {
+      return next(new AppError("Forbidden", 403));
+    }
+
     const session = await prisma.moodSession.update({
       where: { id: req.params.id },
       data: { completed: true, completedAt: new Date() },

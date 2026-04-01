@@ -1,11 +1,20 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
+import { requireAuth } from "../middleware/auth";
+import type { AuthRequest } from "../middleware/auth";
+import { AppError } from "../middleware/error-handler";
+
 export const analyticsRouter = Router();
 
 // GET /api/analytics/user/:userId
-analyticsRouter.get("/user/:userId", async (req, res, next) => {
+analyticsRouter.get("/user/:userId", requireAuth, async (req: AuthRequest, res, next) => {
   try {
     const userId = req.params.userId;
+
+    // Users may only access their own analytics
+    if (req.userId !== userId) {
+      return next(new AppError("Forbidden", 403));
+    }
 
     const [moodHistory, profile, roomStats] = await Promise.all([
       prisma.moodHistory.findMany({
