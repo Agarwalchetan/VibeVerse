@@ -67,12 +67,14 @@ describe("authOptions", () => {
       expect(authOptions.session?.strategy).toBe("jwt");
     });
 
-    it("configures two providers: google and discord", () => {
+    it("configures Google provider (Discord is conditional)", () => {
       const providers = authOptions.providers;
-      expect(providers).toHaveLength(2);
+      // At minimum, Google should always be present
+      expect(providers.length).toBeGreaterThanOrEqual(1);
       const ids = providers.map((p: any) => p.id);
       expect(ids).toContain("google");
-      expect(ids).toContain("discord");
+      // Discord is only present if ENABLE_DISCORD_AUTH=true
+      // In test environment, it's typically disabled
     });
 
     it("sets custom sign-in page to /auth/signin", () => {

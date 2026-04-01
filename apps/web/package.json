@@ -20,6 +20,7 @@
     "@auth/prisma-adapter": "^2.4.2",
     "@hookform/resolvers": "^3.9.0",
     "@livekit/components-react": "^2.5.3",
+    "@livekit/components-styles": "^1.2.0",
     "@prisma/client": "^5.15.0",
     "@vibeverse/ai-prompts": "*",
     "@vibeverse/shared-types": "*",
