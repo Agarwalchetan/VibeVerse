@@ -50,7 +50,7 @@ export default function RoomPage() {
 
   useEffect(() => {
     // Connect to Socket.io
-    const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:4000";
+    const serverUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
     const s = io(serverUrl, { transports: ["websocket", "polling"] });
 
     s.on("connect", () => {

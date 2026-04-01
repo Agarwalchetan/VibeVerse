@@ -27,7 +27,7 @@ function getProvider(): AIProvider {
 function getModelName(provider: AIProvider): string {
   switch (provider) {
     case "openai":  return process.env.OPENAI_MODEL  ?? "gpt-4o-mini";
-    case "groq":    return process.env.GROQ_MODEL    ?? "llama3-8b-8192";
+    case "groq":    return process.env.GROQ_MODEL    ?? "llama-3.1-8b-instant";
     case "gemini":  return process.env.GEMINI_MODEL  ?? "gemini-1.5-flash";
   }
 }
