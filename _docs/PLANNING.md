@@ -1,23 +1,201 @@
-# VibeVerse — Future Development Phases
+# VibeVerse — Development Phases
 
-> Planned work beyond v0.4.2. Each phase builds on the previous one.
-> Current state: v0.4.2 — 376 tests passing, full CI/CD, 9-page frontend, 6-route backend.
+> Complete roadmap from v0.1.0 to future phases. Each phase builds on the previous one.
+> Current state: v0.5.0 — 376 tests passing, full CI/CD, LiveKit video, deployment docs.
 
 ---
 
 ## Table of Contents
 
-1. [Phase 5 — Media Embeds (Spotify + YouTube)](#phase-5--media-embeds-spotify--youtube)
-2. [Phase 6 — Redis & Real-Time Scaling](#phase-6--redis--real-time-scaling)
-3. [Phase 7 — Achievement System](#phase-7--achievement-system)
-4. [Phase 8 — Room Summary & Post-Room Experience](#phase-8--room-summary--post-room-experience)
-5. [Phase 9 — Admin Moderation Dashboard](#phase-9--admin-moderation-dashboard)
-6. [Phase 10 — Social Graph & Follow System](#phase-10--social-graph--follow-system)
-7. [Phase 11 — AI Voice Host (LiveKit Agents)](#phase-11--ai-voice-host-livekit-agents)
-8. [Phase 12 — Premium Subscription (Stripe)](#phase-12--premium-subscription-stripe)
-9. [Phase 13 — Deployment & DevOps](#phase-13--deployment--devops)
-10. [Phase 14 — E2E Testing & Coverage](#phase-14--e2e-testing--coverage)
-11. [Phase 15 — Push Notifications](#phase-15--push-notifications)
+### Completed Phases (v0.1.0 - v0.5.0)
+1. [Phase 1 — Initial Build](#phase-1--initial-build-complete) ✅
+2. [Phase 2 — Authentication & API Integration](#phase-2--authentication--api-integration-complete) ✅
+3. [Phase 3 — Auth Hardening & User Layer](#phase-3--auth-hardening--user-layer-complete) ✅
+4. [Phase 4 — Test Infrastructure & CI/CD](#phase-4--test-infrastructure--cicd-complete) ✅
+
+### Future Phases (v0.6.0+)
+5. [Phase 5 — Media Embeds (Spotify + YouTube)](#phase-5--media-embeds-spotify--youtube)
+6. [Phase 6 — Redis & Real-Time Scaling](#phase-6--redis--real-time-scaling)
+7. [Phase 7 — Achievement System](#phase-7--achievement-system) ⏳ Partial
+8. [Phase 8 — Room Summary & Post-Room Experience](#phase-8--room-summary--post-room-experience)
+9. [Phase 9 — Admin Moderation Dashboard](#phase-9--admin-moderation-dashboard)
+10. [Phase 10 — Social Graph & Follow System](#phase-10--social-graph--follow-system)
+11. [Phase 11 — AI Voice Host (LiveKit Agents)](#phase-11--ai-voice-host-livekit-agents) ⏳ Partial
+12. [Phase 12 — Premium Subscription (Stripe)](#phase-12--premium-subscription-stripe)
+13. [Phase 13 — Deployment & DevOps](#phase-13--deployment--devops) ⏳ Partial
+14. [Phase 14 — E2E Testing & Coverage](#phase-14--e2e-testing--coverage)
+15. [Phase 15 — Push Notifications](#phase-15--push-notifications)
+
+---
+
+## Phase 1 — Initial Build (COMPLETE) ✅
+
+**Version:** v0.1.0 | **Status:** Complete
+
+### Monorepo Setup ✅
+- [x] Turborepo monorepo initialized
+- [x] `apps/web` — Next.js 14 App Router
+- [x] `apps/server` — Node.js Express + Socket.io
+- [x] `packages/shared-types` — TypeScript types
+- [x] `packages/ui` — Mood color system, labels
+- [x] `packages/ai-prompts` — 5 prompt builders
+
+### Database ✅
+- [x] Full Prisma schema with 14 models
+- [x] PostgreSQL with all enums and relations
+- [x] NextAuth-compatible User/Account/Session tables
+
+### Frontend ✅
+- [x] Landing page with ambient orbs and mood pills
+- [x] 5-step onboarding flow
+- [x] Dashboard with mood selector and live rooms preview
+- [x] 5-phase mood session player (Intro → Music → Interaction → Quote → Outro)
+- [x] Live Rooms browser with mood + type filters
+- [x] Individual room page with real-time chat, reactions, AI topic
+- [x] Mood Analytics dashboard with charts
+
+### Backend ✅
+- [x] Express server with CORS, Helmet, Morgan, rate limiting
+- [x] Socket.io with full room lifecycle
+- [x] 90-second silence detection with AI silence breaker
+- [x] REST routes: rooms, sessions, moderation, analytics, livekit
+- [x] AI service layer (5 pipelines)
+- [x] LiveKit token generation
+
+### Mood-Adaptive Design ✅
+- [x] CSS custom properties per mood (10 moods)
+- [x] `data-mood` attribute drives theme
+- [x] Zustand MoodThemeProvider
+
+---
+
+## Phase 2 — Authentication & API Integration (COMPLETE) ✅
+
+**Version:** v0.2.0 - v0.2.1 | **Status:** Complete
+
+### Authentication ✅
+- [x] NextAuth handler with Google + Discord OAuth
+- [x] PrismaAdapter integration
+- [x] JWT strategy with userId
+- [x] Auto-creates Profile on first sign-in
+- [x] Custom sign-in and error pages
+
+### Server Auth Middleware ✅
+- [x] `requireAuth` and `optionalAuth` middleware
+- [x] JWT verification using NEXTAUTH_SECRET
+
+### User Routes ✅
+- [x] `GET /api/users/me` — authenticated user + profile
+- [x] `PATCH /api/users/me` — update profile
+- [x] `POST /api/users/onboarding` — save onboarding data
+- [x] `GET /api/users/:id` — public profile view
+
+### Frontend API Integration ✅
+- [x] Typed fetch client for all endpoints
+- [x] Dashboard fetches live rooms from API
+- [x] Mood session generated via API
+- [x] Rooms page fetches from API with filters
+
+### Prisma CLI Fix ✅
+- [x] `dotenv-cli` wrapper for all Prisma scripts
+- [x] Single root `.env` file works everywhere
+
+---
+
+## Phase 3 — Auth Hardening & User Layer (COMPLETE) ✅
+
+**Version:** v0.3.0 | **Status:** Complete
+
+### Auth Fixes ✅
+- [x] All auth-critical env vars in Next.js config
+- [x] Fixed Profile.create() invalid fields
+- [x] Suspense boundaries for useSearchParams()
+- [x] Reduced Prisma log level
+
+### Server Stability ✅
+- [x] EADDRINUSE error handler
+- [x] Multi-provider AI client (OpenAI/Groq/Gemini)
+- [x] Lazy initialization for AI providers
+
+### Route Bug Fixes ✅
+- [x] Analytics route aggregation fixes
+- [x] Users route schema fixes
+- [x] Unused import cleanup
+
+### Analytics Page ✅
+- [x] Real data from API
+- [x] Skeleton loading states
+- [x] Zero-state fallback
+
+### Shared NavBar ✅
+- [x] Profile avatar dropdown
+- [x] Sign-out functionality
+- [x] Used across all authenticated pages
+
+### Profile Page ✅
+- [x] XP, level, streak display
+- [x] Inline edit for username/bio
+- [x] Dominant mood card
+- [x] Recent mood history grid
+
+### Creator Mode ✅
+- [x] Create Room modal on /rooms page
+- [x] Room name, type, mood, private toggle
+- [x] AI generates topic on creation
+
+---
+
+## Phase 4 — Test Infrastructure & CI/CD (COMPLETE) ✅
+
+**Version:** v0.4.0 - v0.4.2 | **Status:** Complete
+
+### Jest Test Suite ✅
+- [x] 4 Jest projects: packages, server, web, integration
+- [x] 376 tests across 23 test files
+- [x] All external I/O fully mocked
+
+### Package Tests ✅
+- [x] shared-types — type shape and enum contracts
+- [x] mood-colors — MOOD_COLORS map completeness
+- [x] mood-labels — label coverage
+- [x] ai-prompts — all 5 prompt builders
+
+### Server Tests ✅
+- [x] Middleware tests (auth, error-handler, rate-limit)
+- [x] AI service tests (all 5 pipelines)
+- [x] Route tests (rooms, sessions, analytics, users, moderation, livekit)
+- [x] Socket handler tests
+
+### Web Tests ✅
+- [x] Zustand store tests (mood, user, room)
+- [x] API client tests
+- [x] NextAuth config tests
+
+### Integration Tests ✅
+- [x] Rooms API lifecycle
+- [x] Sessions API lifecycle
+- [x] Analytics API
+
+### CI/CD Pipelines ✅
+- [x] `ci.yml` — push/PR: install → type-check + lint + test → build
+- [x] `pr-checks.yml` — coverage, changed-file detection, pr-ready gate
+- [x] Coverage artifacts uploaded
+
+---
+
+## Recent Additions (v0.5.0) ✅
+
+**Bug Fixes:**
+- [x] Fixed Groq AI model (updated from decommissioned `llama3-8b-8192` to `llama-3.1-8b-instant`)
+- [x] Fixed Socket.io connection env var (`NEXT_PUBLIC_API_URL`)
+- [x] Added Discord auth toggle (`ENABLE_DISCORD_AUTH` env var)
+
+**New Features (partial implementations from later phases):**
+- [x] Next.js optimization config (bundle splitting, image optimization)
+- [x] Database seed script with sample data (from Phase 7)
+- [x] LiveKit video components (`LiveKitVideo.tsx`, `VideoRoom.tsx`) (from Phase 11)
+- [x] Deployment documentation (`DEPLOYMENT.md`) (from Phase 13)
+- [x] Updated README with accurate feature list
 
 ---
 
@@ -143,13 +321,15 @@ REDIS_URL=redis://localhost:6379
 
 **Goal:** Unlock achievements automatically as users hit milestones. Push real-time notifications to the client.
 
-### DB Status
+**Status:** ⏳ Partial (seed script done, unlock logic pending)
+
+### DB Status ✅
 
 The `Achievement` and `UserAchievement` models already exist in the Prisma schema. Achievements need to be seeded and unlock logic needs to be implemented.
 
-### Seed Script
+### Seed Script ✅ DONE
 
-`apps/web/prisma/seed.ts` — create the 8 achievement rows:
+`apps/web/prisma/seed.ts` — creates the 8 achievement rows (implemented in v0.5.0):
 
 | Key | Name | Description | XP Reward |
 |-----|------|-------------|-----------|
@@ -162,7 +342,7 @@ The `Achievement` and `UserAchievement` models already exist in the Prisma schem
 | `mood_explorer` | Mood Explorer | Log all 10 different moods | 300 |
 | `vibe_creator` | Vibe Creator | Create your first room | 100 |
 
-### New File: `apps/server/src/services/achievements.service.ts`
+### New File: `apps/server/src/services/achievements.service.ts` ❌ TODO
 
 ```ts
 export async function checkAndUnlockAchievements(
@@ -178,12 +358,12 @@ export async function checkAndUnlockAchievements(
 - For each newly unlocked achievement: creates `UserAchievement` row, grants XP to `Profile`
 - Emits `achievements:unlocked` socket event to the user's personal socket room
 
-### Socket Event
+### Socket Event ❌ TODO
 
 **Server → Client:**
 - `achievements:unlocked` — `{ achievements: Achievement[] }` — fired when one or more achievements unlock
 
-### Frontend Changes
+### Frontend Changes ❌ TODO
 
 - Toast notification component in `apps/web/src/components/AchievementToast.tsx`
 - Listens for `achievements:unlocked` on the Socket.io client
@@ -321,6 +501,17 @@ export async function checkAndUnlockAchievements(
 
 **Goal:** Add an AI-powered voice host to every Vibe Room that speaks the opening topic, prompts during lulls, and delivers the silence breaker as audio.
 
+**Status:** ⏳ Partial (video components done, voice agent pending)
+
+### Completed in v0.5.0 ✅
+
+- [x] `apps/web/src/components/rooms/LiveKitVideo.tsx` — Video grid and audio-only layouts
+- [x] `apps/web/src/components/rooms/VideoRoom.tsx` — Video wrapper with token fetching
+- [x] Video panel integrated into room page with toggle button
+- [x] `@livekit/components-styles` dependency added
+
+### Remaining Work ❌ TODO
+
 ### New Dependency
 
 - `@livekit/agents` (LiveKit Agents SDK)
@@ -412,6 +603,17 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_...
 ## Phase 13 — Deployment & DevOps
 
 **Goal:** Ship VibeVerse to production with a stable, repeatable deployment pipeline.
+
+**Status:** ⏳ Partial (documentation done, actual deployment pending)
+
+### Completed in v0.5.0 ✅
+
+- [x] `DEPLOYMENT.md` — Comprehensive deployment guide for Vercel/Railway/Neon
+- [x] `README.md` — Updated with accurate feature list and quick start
+- [x] `apps/web/next.config.mjs` — Production optimization (bundle splitting, compression)
+- [x] `.env.example` — Updated with all required env vars
+
+### Remaining Work ❌ TODO
 
 ### Frontend Deployment — Vercel
 
@@ -578,5 +780,5 @@ VAPID_EMAIL=mailto:admin@vibeverse.app
 
 ---
 
-*Last updated: 2026-03-06*
-*Version: planned as of v0.4.2*
+*Last updated: 2026-04-02*
+*Version: v0.5.0 — Phases 1-4 complete, partial progress on 7, 11, 13*
