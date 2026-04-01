@@ -6,7 +6,14 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useMoodStore } from "@/store/mood-store";
 import { MOOD_LABELS } from "@vibeverse/ui";
-import { generateSession, completeSession as apiCompleteSession } from "@/lib/api-client";
+import {
+  generateSession,
+  completeSession as apiCompleteSession,
+  getSpotifyTracks,
+  getYouTubeVideos,
+  type SpotifyTrack,
+  type YouTubeVideo,
+} from "@/lib/api-client";
 import type { MoodType } from "@vibeverse/shared-types";
 
 interface SessionData {
@@ -47,6 +54,11 @@ function MoodSessionContent() {
   const [breathCount, setBreathCount] = useState(0);
   const [isBreathing, setIsBreathing] = useState(false);
   const [sessionComplete, setSessionComplete] = useState(false);
+
+  // Media state
+  const [spotifyTracks, setSpotifyTracks] = useState<SpotifyTrack[]>([]);
+  const [youtubeVideos, setYoutubeVideos] = useState<YouTubeVideo[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
 
   const moodInfo = MOOD_LABELS[mood] ?? MOOD_LABELS.calm;
 
@@ -108,6 +120,29 @@ function MoodSessionContent() {
 
     loadSession().finally(() => setIsLoading(false));
   }, [mood, energy, authSession, setSessionId]);
+
+  // Load media when entering music phase
+  useEffect(() => {
+    if (currentPhase !== "music") return;
+    
+    async function loadMedia() {
+      setMediaLoading(true);
+      try {
+        const [spotifyResult, youtubeResult] = await Promise.all([
+          getSpotifyTracks(mood, energy).catch(() => ({ tracks: [] })),
+          getYouTubeVideos(mood).catch(() => ({ videos: [] })),
+        ]);
+        setSpotifyTracks(spotifyResult.tracks || []);
+        setYoutubeVideos(youtubeResult.videos || []);
+      } catch (err) {
+        console.warn("Failed to load media:", err);
+      } finally {
+        setMediaLoading(false);
+      }
+    }
+    
+    loadMedia();
+  }, [currentPhase, mood, energy]);
 
   function startBreathing() {
     setIsBreathing(true);
@@ -254,42 +289,95 @@ function MoodSessionContent() {
                 Curated for {moodInfo.label.toLowerCase()} · {energy <= 2 ? "Low energy" : energy >= 4 ? "High energy" : "Medium energy"}
               </p>
 
-              {/* Spotify embeds placeholder */}
-              <div className="space-y-4 mb-8">
-                {[1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="vibe-glass rounded-2xl p-4 flex items-center gap-4"
-                  >
+              {/* Spotify Tracks */}
+              <div className="space-y-3 mb-8">
+                {mediaLoading ? (
+                  // Skeleton loaders
+                  [1, 2, 3].map((i) => (
                     <div
-                      className="w-12 h-12 rounded-xl flex-shrink-0"
-                      style={{ background: `${session.themeColor}30` }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="h-3 w-32 rounded bg-white/10 mb-2" />
-                      <div className="h-2 w-20 rounded bg-white/5" />
-                    </div>
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-sm"
-                      style={{ background: session.themeColor }}
+                      key={i}
+                      className="vibe-glass rounded-2xl p-4 flex items-center gap-4 animate-pulse"
                     >
-                      ▶
+                      <div
+                        className="w-12 h-12 rounded-xl flex-shrink-0 bg-white/10"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="h-3 w-32 rounded bg-white/10 mb-2" />
+                        <div className="h-2 w-20 rounded bg-white/5" />
+                      </div>
                     </div>
+                  ))
+                ) : spotifyTracks.length > 0 ? (
+                  // Spotify embed iframes
+                  <div className="space-y-3">
+                    {spotifyTracks.slice(0, 3).map((track) => (
+                      <div key={track.trackId} className="rounded-2xl overflow-hidden">
+                        <iframe
+                          src={`${track.embedUri}?utm_source=generator&theme=0`}
+                          width="100%"
+                          height="80"
+                          frameBorder="0"
+                          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                          loading="lazy"
+                          className="rounded-xl"
+                          title={track.name}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : (
+                  // Fallback when no tracks
+                  <div
+                    className="vibe-glass rounded-2xl p-6 text-center"
+                    style={{ background: `${session.themeColor}10` }}
+                  >
+                    <div className="text-3xl mb-2">🎵</div>
+                    <p className="text-white/50 text-sm">
+                      Music recommendations for {moodInfo.label}
+                    </p>
+                    <p className="text-white/30 text-xs mt-1">
+                      Connect Spotify in settings to see personalized tracks
+                    </p>
+                  </div>
+                )}
               </div>
 
+              {/* YouTube Video */}
               <div className="vibe-glass rounded-2xl p-4 mb-8">
-                <p className="text-white/40 text-xs mb-2">YouTube Clip</p>
-                <div
-                  className="w-full h-40 rounded-xl flex items-center justify-center"
-                  style={{ background: `${session.themeColor}15` }}
-                >
-                  <div className="text-center">
-                    <div className="text-4xl mb-2">🎬</div>
-                    <p className="text-white/30 text-sm">Curated for {moodInfo.label}</p>
+                <p className="text-white/40 text-xs mb-3">Video for your mood</p>
+                {mediaLoading ? (
+                  <div
+                    className="w-full h-48 rounded-xl bg-white/5 animate-pulse flex items-center justify-center"
+                  >
+                    <div className="text-white/20">Loading...</div>
                   </div>
-                </div>
+                ) : youtubeVideos.length > 0 ? (
+                  <div className="rounded-xl overflow-hidden">
+                    <iframe
+                      src={youtubeVideos[0].embedUrl}
+                      width="100%"
+                      height="200"
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="rounded-xl"
+                      title={youtubeVideos[0].title}
+                    />
+                    <p className="text-white/50 text-xs mt-2 truncate">
+                      {youtubeVideos[0].title}
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    className="w-full h-40 rounded-xl flex items-center justify-center"
+                    style={{ background: `${session.themeColor}15` }}
+                  >
+                    <div className="text-center">
+                      <div className="text-4xl mb-2">🎬</div>
+                      <p className="text-white/30 text-sm">Video curated for {moodInfo.label}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button

@@ -147,3 +147,45 @@ export function submitOnboarding(payload: OnboardingPayload, token?: string) {
     token,
   });
 }
+
+// ─── Media (Spotify + YouTube) ───────────────────────────────────────────────
+
+export interface SpotifyTrack {
+  trackId: string;
+  name: string;
+  artist: string;
+  previewUrl: string | null;
+  embedUri: string;
+  albumArt: string;
+}
+
+export interface YouTubeVideo {
+  videoId: string;
+  title: string;
+  thumbnailUrl: string;
+  channelTitle: string;
+  embedUrl: string;
+}
+
+export interface SpotifyResponse {
+  tracks: SpotifyTrack[];
+  source: "spotify" | "fallback";
+  mood: string;
+  energy: number;
+}
+
+export interface YouTubeResponse {
+  videos: YouTubeVideo[];
+  source: "youtube" | "fallback";
+  mood: string;
+}
+
+export function getSpotifyTracks(mood: string, energy: number = 3) {
+  return apiFetch<SpotifyResponse>(
+    `/api/media/spotify?mood=${mood}&energy=${energy}`
+  );
+}
+
+export function getYouTubeVideos(mood: string) {
+  return apiFetch<YouTubeResponse>(`/api/media/youtube?mood=${mood}`);
+}
