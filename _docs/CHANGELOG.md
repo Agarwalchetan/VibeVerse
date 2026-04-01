@@ -361,5 +361,77 @@ lock file. All CI runs using `npm ci` now pass cleanly.
 
 ---
 
-*Next: Spotify/YouTube embed integration, Redis Socket.io adapter, achievement unlock triggers, admin moderation dashboard*
+## [0.5.1] — 2026-04-02
+
+### Phase 5 — Media Embeds (Spotify + YouTube)
+
+**New Backend Services**
+
+- **`apps/server/src/services/spotify.service.ts`** — Spotify Web API integration:
+  - Client Credentials OAuth flow for server-to-server auth
+  - Token caching in memory with 60-second buffer before expiry
+  - Mood-to-search query mapping for all 10 moods
+  - Energy level modifiers (1-5) affect search queries
+  - Fallback tracks for when API is unavailable
+  - Exports: `getSpotifyToken`, `buildSearchQuery`, `searchSpotifyTracks`, `getTracksForMood`
+
+- **`apps/server/src/services/youtube.service.ts`** — YouTube Data API v3 integration:
+  - Simple API key authentication
+  - Mood-to-search query mapping for all 10 moods
+  - Fallback videos for when API is unavailable
+  - Exports: `buildYouTubeQuery`, `searchYouTubeVideos`, `getVideosForMood`
+
+**New API Routes**
+
+- **`apps/server/src/routes/media.ts`** — Media routes registered at `/api/media`:
+  - `GET /api/media/spotify?mood=X&energy=Y` — Returns 5 Spotify tracks with embed URIs
+  - `GET /api/media/youtube?mood=X` — Returns 3 YouTube videos with embed URLs
+  - Zod validation for mood (10 types) and energy (1-5)
+  - Returns `source: "spotify"|"youtube"|"fallback"` to indicate data origin
+
+**Frontend Updates**
+
+- **`apps/web/src/lib/api-client.ts`** — New API client functions:
+  - `getSpotifyTracks(mood, energy?)` — Fetch Spotify tracks for mood
+  - `getYouTubeVideos(mood)` — Fetch YouTube videos for mood
+  - TypeScript interfaces: `SpotifyTrack`, `YouTubeVideo`, `SpotifyResponse`, `YouTubeResponse`
+
+- **`apps/web/src/app/mood/page.tsx`** — Music phase enhanced:
+  - Fetches real Spotify tracks and YouTube videos when entering music phase
+  - Displays Spotify embeds with loading states
+  - Displays YouTube embeds with loading states
+  - Graceful fallback to static content when APIs unavailable
+
+**Environment Variables**
+
+- `.env.example` updated with:
+  - `SPOTIFY_CLIENT_ID` — Spotify app client ID
+  - `SPOTIFY_CLIENT_SECRET` — Spotify app client secret
+  - `YOUTUBE_API_KEY` — YouTube Data API v3 key
+
+**Tests Added (17 new tests)**
+
+- `tests/server/services/spotify.service.test.ts`:
+  - Token fetching and caching behavior
+  - Search query building with mood/energy
+  - Fallback track generation
+  - All 10 moods produce fallback data
+
+- `tests/server/services/youtube.service.test.ts`:
+  - Search query building per mood
+  - API response parsing
+  - Fallback video generation
+  - All 10 moods produce fallback data
+
+- `tests/server/routes/media.test.ts`:
+  - Spotify route validation (mood required, energy optional)
+  - YouTube route validation
+  - Invalid parameter handling (400 errors)
+  - All 10 mood types accepted
+
+**Test Count:** 393 tests (up from 376)
+
+---
+
+*Next: Redis Socket.io adapter, achievement unlock triggers, admin moderation dashboard*
 

@@ -1,20 +1,20 @@
 # VibeVerse — Development Phases
 
 > Complete roadmap from v0.1.0 to future phases. Each phase builds on the previous one.
-> Current state: v0.5.0 — 376 tests passing, full CI/CD, LiveKit video, deployment docs.
+> Current state: v0.5.1 — 393 tests passing, full CI/CD, LiveKit video, Spotify + YouTube integration.
 
 ---
 
 ## Table of Contents
 
-### Completed Phases (v0.1.0 - v0.5.0)
+### Completed Phases (v0.1.0 - v0.5.1)
 1. [Phase 1 — Initial Build](#phase-1--initial-build-complete) ✅
 2. [Phase 2 — Authentication & API Integration](#phase-2--authentication--api-integration-complete) ✅
 3. [Phase 3 — Auth Hardening & User Layer](#phase-3--auth-hardening--user-layer-complete) ✅
 4. [Phase 4 — Test Infrastructure & CI/CD](#phase-4--test-infrastructure--cicd-complete) ✅
+5. [Phase 5 — Media Embeds (Spotify + YouTube)](#phase-5--media-embeds-spotify--youtube-complete) ✅
 
 ### Future Phases (v0.6.0+)
-5. [Phase 5 — Media Embeds (Spotify + YouTube)](#phase-5--media-embeds-spotify--youtube)
 6. [Phase 6 — Redis & Real-Time Scaling](#phase-6--redis--real-time-scaling)
 7. [Phase 7 — Achievement System](#phase-7--achievement-system) ⏳ Partial
 8. [Phase 8 — Room Summary & Post-Room Experience](#phase-8--room-summary--post-room-experience)
@@ -199,11 +199,13 @@
 
 ---
 
-## Phase 5 — Media Embeds (Spotify + YouTube)
+## Phase 5 — Media Embeds (Spotify + YouTube) (COMPLETE) ✅
+
+**Version:** v0.5.1 | **Status:** Complete
 
 **Goal:** Enrich the mood session player with real music and video content matched to the user's current mood and energy level.
 
-### New Files
+### New Files ✅
 
 | File | Purpose |
 |------|---------|
@@ -211,43 +213,53 @@
 | `apps/server/src/services/youtube.service.ts` | YouTube Data API client — mood-to-clip search |
 | `apps/server/src/routes/media.ts` | New route group: `/api/media/spotify` and `/api/media/youtube` |
 
-### New API Routes
+### New API Routes ✅
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/media/spotify?mood=X&energy=Y` | Returns 5 track objects (name, artist, previewUrl, iframeUri) |
-| `GET` | `/api/media/youtube?mood=X` | Returns 3 video objects (videoId, title, thumbnailUrl) |
+| `GET` | `/api/media/spotify?mood=X&energy=Y` | Returns 5 track objects (name, artist, previewUrl, embedUri) |
+| `GET` | `/api/media/youtube?mood=X` | Returns 3 video objects (videoId, title, thumbnailUrl, embedUrl) |
 
-### Spotify Integration
+### Spotify Integration ✅
 
-- **Auth:** Client Credentials flow (`POST https://accounts.spotify.com/api/token`)
-- **Search:** `GET https://api.spotify.com/v1/search?q={mood-keywords}&type=track&limit=5`
-- **Mood keyword mapping:** each of the 10 moods maps to a curated search query
-  - e.g. `lonely` → `"late night indie sad"`, `energized` → `"workout hype EDM"`
-- **Token caching:** store the access token in memory with expiry (3600s), refresh lazily
-- **Response shape:**
+- [x] **Auth:** Client Credentials flow (`POST https://accounts.spotify.com/api/token`)
+- [x] **Search:** `GET https://api.spotify.com/v1/search?q={mood-keywords}&type=track&limit=5`
+- [x] **Mood keyword mapping:** all 10 moods map to curated search queries
+  - e.g. `lonely` → `"late night indie sad"`, `motivated` → `"workout hype EDM"`
+- [x] **Token caching:** access token cached in memory with 60-second buffer before expiry
+- [x] **Fallback tracks:** curated tracks returned when API is unavailable
+- [x] **Response shape:**
   ```ts
-  { tracks: { name: string; artist: string; previewUrl: string | null; embedUri: string }[] }
+  { tracks: SpotifyTrack[], source: "spotify" | "fallback" }
   ```
-- **Embed:** Spotify iframes use `https://open.spotify.com/embed/track/{trackId}`
+- [x] **Embed:** Spotify iframes use `https://open.spotify.com/embed/track/{trackId}`
 
-### YouTube Integration
+### YouTube Integration ✅
 
-- **API:** YouTube Data API v3 — `GET /youtube/v3/search?part=snippet&type=video&q={query}&maxResults=3`
-- **Mood keyword mapping:** same 10-mood keyword map, YouTube-specific variants
+- [x] **API:** YouTube Data API v3 — `GET /youtube/v3/search?part=snippet&type=video&q={query}&maxResults=3`
+- [x] **Mood keyword mapping:** all 10 moods map to YouTube-specific search queries
   - e.g. `calm` → `"calm lofi study music"`, `anxious` → `"anxiety relief breathing music"`
-- **Response shape:**
+- [x] **Fallback videos:** curated videos returned when API is unavailable
+- [x] **Response shape:**
   ```ts
-  { videos: { videoId: string; title: string; thumbnailUrl: string }[] }
+  { videos: YouTubeVideo[], source: "youtube" | "fallback" }
   ```
-- **Embed:** `https://www.youtube.com/embed/{videoId}?autoplay=0`
+- [x] **Embed:** `https://www.youtube.com/embed/{videoId}?autoplay=0&rel=0`
 
-### Frontend Changes
+### Frontend Changes ✅
 
-- `apps/web/src/app/mood/page.tsx` — Music phase updated:
-  - Calls `GET /api/media/spotify?mood=X` and `GET /api/media/youtube?mood=X` on mount
-  - Renders up to 3 Spotify iframes in a horizontal scroll row
-  - Renders up to 2 YouTube embeds below
+- [x] `apps/web/src/app/mood/page.tsx` — Music phase updated:
+  - Calls `GET /api/media/spotify?mood=X&energy=Y` on mount
+  - Calls `GET /api/media/youtube?mood=X` on mount
+  - Renders Spotify embeds with loading states
+  - Renders YouTube embeds below
+  - Graceful fallback when APIs unavailable
+
+### Tests ✅
+
+- [x] `tests/server/services/spotify.service.test.ts` — token fetch, caching, search, fallback
+- [x] `tests/server/services/youtube.service.test.ts` — search, query building, fallback
+- [x] `tests/server/routes/media.test.ts` — route validation, parameter handling, error responses
   - Skeleton loaders while fetching
   - Graceful fallback to static mood color card if APIs fail
 
