@@ -322,12 +322,11 @@ vibeverse/
 ├── tsconfig.base.json                  ← shared TypeScript base config
 ├── QuickStart.md                       ← this file
 │
-├── _docs/
+├── docs/
 │   ├── ARCHITECTURE.md                 ← full system architecture reference
-│   ├── CHANGELOG.md                    ← version history
-│   ├── TESTING.md                      ← test suite documentation (376 tests, 4 projects)
-│   ├── CI_CD.md                        ← GitHub Actions workflow documentation
-│   └── PLANNING.md                     ← future development phases
+│   ├── ROADMAP.md                      ← phased product roadmap
+│   └── API.md                          ← REST API reference
+├── CHANGELOG.md                        ← version history
 │
 ├── apps/
 │   ├── web/                            ← Next.js 14 (App Router)
@@ -698,10 +697,10 @@ Run `npm install` from the repo root — workspace symlinks must be established 
 - [x] GitHub Actions CI/CD (`ci.yml` full pipeline + `pr-checks.yml` PR quality gate)
 - [x] `package-lock.json` committed and in sync with `package.json`
 
-### Up next (Phase 5 — Media Embeds)
-- [ ] **Spotify embed** — search tracks by mood via Spotify Web API, render iframes in the session player
-- [ ] **YouTube embed** — search short clips by mood keyword via YouTube Data API
-- [ ] New server routes: `GET /api/media/spotify?mood=` and `GET /api/media/youtube?mood=`
+### Recently completed (Phase 5 — Media Embeds)
+- [x] **Spotify embed** — search tracks by mood via Spotify Web API, render iframes in the session player
+- [x] **YouTube embed** — search short clips by mood keyword via YouTube Data API
+- [x] New server routes: `GET /api/media/spotify?mood=` and `GET /api/media/youtube?mood=`
 
 ### Phase 6 — Redis & Real-Time Scaling
 - [ ] **Redis adapter** — add `@socket.io/redis-adapter` for multi-instance Socket.io
@@ -725,7 +724,7 @@ Run `npm install` from the repo root — workspace symlinks must be established 
 - [ ] E2E tests (Playwright) + Codecov coverage badges
 - [ ] Deployment config (Vercel / Railway / Docker Compose)
 
-> See `_docs/PLANNING.md` for full detail on every planned phase.
+> See `docs/ROADMAP.md` for full detail on every planned phase.
 
 ---
 

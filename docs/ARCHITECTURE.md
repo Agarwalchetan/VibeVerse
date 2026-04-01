@@ -141,12 +141,14 @@ Most apps ask what you want to watch. VibeVerse starts with emotion and builds t
 │       ├── ci.yml                             # Push/PR: install→type-check+lint+test→build
 │       └── pr-checks.yml                      # PR: coverage, changed-file detection, pr-ready gate
 │
-└── _docs/
-    ├── ARCHITECTURE.md                        # This file
-    ├── CHANGELOG.md                           # Version history
-    ├── TESTING.md                             # Full test suite documentation
-    ├── CI_CD.md                               # GitHub Actions workflow documentation
-    └── PLANNING.md                            # Future development phases
+├── docs/
+│   ├── ARCHITECTURE.md                        # This file
+│   ├── ROADMAP.md                             # Development phases
+│   └── API.md                                 # API reference
+├── CHANGELOG.md                               # Version history
+├── CONTRIBUTING.md                            # Contribution guidelines
+├── SECURITY.md                                # Security policy
+└── CODE_OF_CONDUCT.md                         # Community standards
 ```
 
 ---
@@ -219,7 +221,7 @@ Controlled by `AI_PROVIDER` env var. Defaults to `openai`.
 | Provider | Env var | Default model |
 |----------|---------|---------------|
 | OpenAI | `AI_PROVIDER=openai` | `gpt-4o-mini` (override: `OPENAI_MODEL`) |
-| Groq | `AI_PROVIDER=groq` | `llama3-8b-8192` (override: `GROQ_MODEL`) |
+| Groq | `AI_PROVIDER=groq` | `llama-3.1-8b-instant` (override: `GROQ_MODEL`) |
 | Gemini | `AI_PROVIDER=gemini` | `gemini-1.5-flash` (override: `GEMINI_MODEL`) |
 
 All providers are lazily initialized — no SDK constructor is called at module load time.
@@ -583,9 +585,9 @@ LIVEKIT_API_SECRET=test
 LIVEKIT_WS_URL=ws://localhost:7880
 ```
 
-See `_docs/CI_CD.md` for full workflow documentation.
+See `.github/workflows/ci.yml` and `.github/workflows/pr-checks.yml` for workflow configuration.
 
 ---
 
-*Last updated: 2026-03-06*
-*Version: 0.4.2 — CI fix (package-lock.json committed)*
+*Last updated: 2026-04-02*
+*Version: 0.5.1 — Phase 5 complete (Spotify + YouTube media integration)*

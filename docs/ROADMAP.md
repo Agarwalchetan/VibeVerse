@@ -151,7 +151,7 @@
 
 ### Jest Test Suite ✅
 - [x] 4 Jest projects: packages, server, web, integration
-- [x] 376 tests across 23 test files
+- [x] 393 tests across 26 test files
 - [x] All external I/O fully mocked
 
 ### Package Tests ✅
@@ -271,11 +271,9 @@ SPOTIFY_CLIENT_SECRET=...
 YOUTUBE_API_KEY=...
 ```
 
-### Tests to Write
+### Test Coverage Status ✅
 
-- `tests/server/services/spotify.service.test.ts` — token fetch, search, keyword mapping
-- `tests/server/services/youtube.service.test.ts` — search, keyword mapping, error fallback
-- `tests/server/routes/media.test.ts` — GET spotify, GET youtube, validation errors
+- [x] All planned Phase 5 media tests are implemented and passing.
 
 ---
 
@@ -793,4 +791,4 @@ VAPID_EMAIL=mailto:admin@vibeverse.app
 ---
 
 *Last updated: 2026-04-02*
-*Version: v0.5.0 — Phases 1-4 complete, partial progress on 7, 11, 13*
+*Version: v0.5.1 — Phases 1-5 complete, partial progress on 7, 11, 13*

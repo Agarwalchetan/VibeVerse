@@ -61,8 +61,8 @@ Format: `[Version] - Date - Description`
 - Tailwind extended with vibe tokens and animations
 
 **Documentation**
-- `_docs/ARCHITECTURE.md` — complete system architecture
-- `_docs/CHANGELOG.md` — this file
+- `docs/ARCHITECTURE.md` — complete system architecture
+- `CHANGELOG.md` — this file
 - `.env.example` — all required environment variables
 
 ---
@@ -434,4 +434,3 @@ lock file. All CI runs using `npm ci` now pass cleanly.
 ---
 
 *Next: Redis Socket.io adapter, achievement unlock triggers, admin moderation dashboard*
-

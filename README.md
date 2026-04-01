@@ -2,6 +2,8 @@
 
 > A mood-based social audio platform where AI helps facilitate meaningful conversations.
 
+Current release: `v0.5.1` (Phase 5 complete, 393 tests passing)
+
 ## Features
 
 - **Mood-Based Rooms** - Join rooms matching your current mood (calm, anxious, motivated, etc.)
@@ -9,6 +11,7 @@
 - **Real-Time Chat** - Socket.io powered messaging with AI moderation
 - **Video/Audio Rooms** - LiveKit-powered video chat with speaking indicators
 - **Mood Sessions** - Personalized AI-generated content based on your mood and energy level
+- **Media Embeds (Phase 5)** - Mood-matched Spotify tracks + YouTube videos in session flow
 - **Gamification** - XP system, achievements, and streaks to encourage engagement
 - **Anonymous Mode** - Option to participate anonymously for sensitive topics
 
@@ -22,6 +25,8 @@
 - **Auth:** NextAuth.js with Google/Discord OAuth
 
 ## Quick Start
+
+For a full setup walkthrough, see [QuickStart.md](QuickStart.md).
 
 ### Prerequisites
 - Node.js 20+
@@ -77,8 +82,19 @@ vibeverse/
 │   ├── shared-types/     # TypeScript types
 │   ├── ui/               # Shared UI constants
 │   └── ai-prompts/       # AI prompt builders
+├── docs/                 # Architecture, roadmap, API docs
 └── tests/                # Jest tests
 ```
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - System architecture and design
+- [docs/ROADMAP.md](docs/ROADMAP.md) - Phase-by-phase product roadmap
+- [docs/API.md](docs/API.md) - REST API reference
+- [CHANGELOG.md](CHANGELOG.md) - Release history
+- [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
+- [SECURITY.md](SECURITY.md) - Security policy and reporting
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) - Community standards
 
 ## Available Scripts
 
@@ -143,12 +159,8 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment instructions covering
 
 ## Contributing
 
-1. Fork the repo
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT
+MIT. See [LICENSE.md](LICENSE.md).
